@@ -1,0 +1,213 @@
+"""끝말잇기 게임 엔진(WordChainCore)과 단일 에이전트 Gymnasium 환경(WordChainEnv).
+
+- Core: 2인 번갈아 두는 게임 규칙. 상대 정책과 기준선이 같은 상태를 읽는다.
+- Env : 학습 에이전트 1명 + 환경 안의 상대 정책. 관측은 에이전트 시점.
+
+관측(2K+2): 이어야 할 글자 one-hot(K) + 글자별 '내가 이 글자로 끝내면 상대에게
+남는 단어 수'의 로그 정규화(K) + 진행도(1) + 선공 여부(1).
+행동: 단어 id. 마스크 = 이어야 할 글자로 시작하는 미사용 단어.
+"""
+import math
+import os
+
+import gymnasium as gym
+import numpy as np
+from gymnasium import spaces
+
+from rules import initial_sound_rule
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def load_words(name):
+    """data/ 아래 단어 파일을 읽는다. 경로를 직접 줘도 된다."""
+    path = name if os.path.isabs(name) or os.path.exists(name) else os.path.join(ROOT, "data", name)
+    with open(path, encoding="utf-8") as f:
+        return [w.strip() for w in f if w.strip() and not w.startswith("#")]
+
+
+class WordChainCore:
+    """게임 규칙. 단어 목록과 두음법칙 사용 여부로 한 번 만들고 reset으로 재사용한다."""
+
+    def __init__(self, words, dueum=False, used_obs=False):
+        self.used_obs = used_obs
+        self.words = list(words)
+        self.n = len(self.words)
+        self.dueum = dueum
+        chars = sorted({w[0] for w in self.words} | {w[-1] for w in self.words})
+        self.char_id = {c: i for i, c in enumerate(chars)}
+        self.k = len(chars)
+        self.first = np.array([self.char_id[w[0]] for w in self.words], dtype=np.int64)
+        self.last = np.array([self.char_id[w[-1]] for w in self.words], dtype=np.int64)
+        # 시작 글자별 단어 id
+        self.by_first = [np.zeros(0, dtype=np.int64) for _ in range(self.k)]
+        buckets = [[] for _ in range(self.k)]
+        for i, f in enumerate(self.first):
+            buckets[f].append(i)
+        self.by_first = [np.array(b, dtype=np.int64) for b in buckets]
+        # allowed[c]: 글자 c로 끝났을 때 다음 단어가 시작할 수 있는 글자들
+        self.allowed = []
+        for c in chars:
+            ok = {self.char_id[c]}
+            if dueum:
+                d = initial_sound_rule(c)
+                if d in self.char_id:
+                    ok.add(self.char_id[d])
+            self.allowed.append(sorted(ok))
+        # affects[f]: 시작 글자 f의 단어 수가 변하면 영향받는 '끝 글자' 목록
+        self.affects = [[] for _ in range(self.k)]
+        for c, al in enumerate(self.allowed):
+            for f in al:
+                self.affects[f].append(c)
+        # 단어 w를 쓴 직후 w 자신이 상대의 선택지에 포함되는지(끝 글자 c의 허용 시작에 w의 시작 글자가 있는지)
+        self.self_follow = np.array(
+            [self.first[i] in self.allowed[self.last[i]] for i in range(self.n)], dtype=np.int64)
+        self.cnt0 = np.array([len(b) for b in self.by_first], dtype=np.int64)
+        self.eff0 = np.array([self.cnt0[al].sum() for al in self.allowed], dtype=np.int64)
+        self.norm = math.log1p(max(1, int(self.eff0.max())))
+        self.obs_dim = 2 * self.k + 2 + (self.n if used_obs else 0)
+        self.reset_state()
+
+    # ---- 상태 ----
+    def reset_state(self):
+        self.used = np.zeros(self.n, dtype=bool)
+        self.cnt = self.cnt0.copy()
+        self.eff = self.eff0.copy()
+        self.req = None        # 이어야 하는 글자 id (None: 아직 시작 단어 없음)
+        self.mover = 0
+        self.n_used = 0
+        self.chain = []
+
+    def play_word(self, wid):
+        """단어를 쓰고(사용 처리) 이어야 할 글자를 갱신한다. 차례는 호출한 쪽이 넘긴다."""
+        self.used[wid] = True
+        f = self.first[wid]
+        self.cnt[f] -= 1
+        for c in self.affects[f]:
+            self.eff[c] -= 1
+        self.req = int(self.last[wid])
+        self.n_used += 1
+        self.chain.append(wid)
+
+    def mask(self):
+        m = np.zeros(self.n, dtype=bool)
+        if self.req is None:
+            m[:] = True
+        else:
+            for f in self.allowed[self.req]:
+                m[self.by_first[f]] = True
+        m &= ~self.used
+        return m
+
+    def n_options(self):
+        return 0 if self.req is None else int(self.eff[self.req])
+
+    def candidates(self):
+        return np.flatnonzero(self.mask())
+
+    def opp_options_after(self, cand):
+        """후보 단어(들)를 쓴 직후 상대에게 남는 단어 수."""
+        cand = np.asarray(cand)
+        return self.eff[self.last[cand]] - self.self_follow[cand]
+
+    def observe(self, player):
+        obs = np.zeros(self.obs_dim, dtype=np.float32)
+        if self.req is not None:
+            obs[self.req] = 1.0
+        obs[self.k:2 * self.k] = np.log1p(np.maximum(self.eff, 0)) / self.norm
+        obs[2 * self.k] = self.n_used / self.n
+        obs[2 * self.k + 1] = 1.0 if player == 0 else 0.0
+        if self.used_obs:
+            obs[2 * self.k + 2:] = self.used
+        return obs
+
+
+class WordChainEnv(gym.Env):
+    """에이전트 1명 vs 환경 안의 상대 정책. 보상은 승 +1 / 패 -1 (+ 선택적 중간 보상)."""
+
+    metadata = {"render_modes": ["ansi"]}
+
+    def __init__(self, words, opponent=None, dueum=False, shaping_lambda=0.0, seed=None, used_obs=False):
+        super().__init__()
+        self.core = WordChainCore(words, dueum=dueum, used_obs=used_obs)
+        self.opponent = opponent
+        self.shaping_lambda = shaping_lambda
+        self.rng = np.random.default_rng(seed)
+        k = self.core.k
+        self.observation_space = spaces.Box(0.0, 1.0, shape=(self.core.obs_dim,), dtype=np.float32)
+        self.action_space = spaces.Discrete(self.core.n)
+        self.agent = 0
+        self.last_info = {}
+
+    def set_opponent(self, opponent):
+        self.opponent = opponent
+
+    def action_masks(self):
+        return self.core.mask()
+
+    def _start_word(self):
+        """이어질 수 있는(상대 선택지 1개 이상) 시작 단어를 무작위로 고른다."""
+        c = self.core
+        while True:
+            w = int(self.rng.integers(c.n))
+            if c.eff[c.last[w]] - c.self_follow[w] >= 1:
+                return w
+
+    def _opponent_turns(self):
+        """에이전트 차례가 오거나 게임이 끝날 때까지 상대가 둔다. 반환: 상대가 졌으면 True."""
+        c = self.core
+        while c.mover != self.agent:
+            if c.n_options() == 0:
+                return "opp_lost"
+            wid = self.opponent.act(c)
+            c.play_word(wid)
+            c.mover = 1 - c.mover
+        return None
+
+    def reset(self, seed=None, options=None):
+        if seed is not None:
+            self.rng = np.random.default_rng(seed)
+        c = self.core
+        if hasattr(self.opponent, "on_reset"):
+            self.opponent.on_reset(self.rng)
+        while True:
+            c.reset_state()
+            self.agent = int(self.rng.integers(2))
+            c.play_word(self._start_word())
+            c.mover = 0
+            res = self._opponent_turns()
+            # 리셋 직후 바로 끝나는 판은 버린다
+            if res is None and c.n_options() > 0:
+                break
+        self.last_info = {"agent_first": self.agent == 0}
+        return c.observe(self.agent), dict(self.last_info)
+
+    def step(self, action):
+        c = self.core
+        action = int(action)
+        assert c.mask()[action], f"불가능한 행동: {c.words[action]}"
+        c.play_word(action)
+        c.mover = 1 - c.mover
+        reward = 0.0
+        info = dict(self.last_info)
+        opp_opts = c.n_options()
+        if self.shaping_lambda:
+            # 스텝당 최대 λ가 되도록 로그를 최대값으로 정규화(보상 합이 승패 ±1을 넘지 않게)
+            reward -= self.shaping_lambda * math.log1p(opp_opts) / c.norm
+        if opp_opts == 0:
+            info["result"] = "win"
+            return c.observe(self.agent), reward + 1.0, True, False, info
+        self._opponent_turns_step()
+        if c.n_options() == 0:
+            info["result"] = "loss"
+            return c.observe(self.agent), reward - 1.0, True, False, info
+        return c.observe(self.agent), reward, False, False, info
+
+    def _opponent_turns_step(self):
+        c = self.core
+        wid = self.opponent.act(c)
+        c.play_word(wid)
+        c.mover = 1 - c.mover
+
+    def render(self):
+        return " -> ".join(self.core.words[i] for i in self.core.chain)

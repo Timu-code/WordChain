@@ -1,0 +1,8 @@
+words_v1_mini.txt dueum False N 35 K 8 obs_dim 18 정책경로 파라미터 약 79651
+words_v1_mini.txt dueum True N 35 K 8 obs_dim 18 정책경로 파라미터 약 79651
+words_v1.txt dueum False N 158 K 28 obs_dim 58 정책경로 파라미터 약 121502
+words_v1.txt dueum True N 158 K 28 obs_dim 58 정책경로 파라미터 약 121502
+words_v2.txt dueum False N 5015 K 664 obs_dim 1330 정책경로 파라미터 약 1695383
+words_v2.txt dueum True N 5015 K 664 obs_dim 1330 정책경로 파라미터 약 1695383
+words_full_core2.txt dueum False N 12674 K 790 obs_dim 1582 정책경로 파라미터 약 3728258
+words_full_core2.txt dueum True N 12674 K 790 obs_dim 1582 정책경로 파라미터 약 3728258

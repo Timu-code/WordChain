@@ -1,0 +1,1 @@
+{"name": "ppo_mini_random", "words": "words_v1_mini.txt", "opponent": "random", "total_steps": 150000, "eval_every": 50000}

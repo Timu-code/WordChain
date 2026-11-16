@@ -1,0 +1,8 @@
+{
+  "words": "words_v1_mini.txt",
+  "total_steps": 300000,
+  "eval_every": 50000,
+  "snapshot_every": 25000,
+  "name": "exp1_R",
+  "opponent": "random"
+}
