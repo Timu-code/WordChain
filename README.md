@@ -74,6 +74,7 @@ python src/analyze.py matrix ppo_v1_selfplay 0 words_v1.txt
 | 파일 | 단어 수 | 용도 |
 |---|---|---|
 | `words_v1_mini.txt` | 35 | minimax와 비교하는 소규모 어휘 |
+| `words_v1_43.txt`, `words_v1_69.txt`, `words_v1_80.txt` | 43, 69, 80 | minimax로 모든 시작 단어를 풀 수 있는 소규모 어휘 |
 | `words_v1.txt` | 158 | 기준선 대비 평가 |
 | `words_v2.txt` | 5,015 | 두음법칙 적용 등 큰 어휘 |
 | `words_holdout.txt` | 1,959 | 평가 전용(학습에 사용하지 않음) |
@@ -102,5 +103,6 @@ python src/data_build.py
 | `src/eval_minimax.py` | 학습한 정책과 최적 정책 비교 |
 | `src/analyze_*.py` | 관측 모호성, minimax 한계, 두음법칙·상대 유형 분석 |
 | `src/data_build.py` | 우리말샘 JSON에서 단어 목록 생성 |
+| `src/build_solvable_vocab.py` | minimax로 풀 수 있는 소규모 어휘 생성, 선공 필승 비율 계산 |
 | `tests/` | 환경·규칙·자기 대전 테스트 |
 | `configs/` | 학습 설정 |

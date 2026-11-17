@@ -1,0 +1,54 @@
+[
+  {
+    "name": "words_v1_mini.txt",
+    "n": 35,
+    "k": 8,
+    "dead": 2,
+    "dead_ratio": 0.05714285714285714,
+    "starts": 33,
+    "first_wins": 24,
+    "p_first": 0.7272727272727273,
+    "max_nodes": 1008829,
+    "seconds": 35.8,
+    "extra": "기존"
+  },
+  {
+    "name": "words_v1_43.txt",
+    "n": 43,
+    "k": 10,
+    "dead": 3,
+    "dead_ratio": 0.06976744186046512,
+    "starts": 40,
+    "first_wins": 33,
+    "p_first": 0.825,
+    "max_nodes": 449501,
+    "seconds": 12.2,
+    "extra": "k=7, seed=0"
+  },
+  {
+    "name": "words_v1_69.txt",
+    "n": 69,
+    "k": 15,
+    "dead": 5,
+    "dead_ratio": 0.07246376811594203,
+    "starts": 64,
+    "first_wins": 52,
+    "p_first": 0.8125,
+    "max_nodes": 599045,
+    "seconds": 29.7,
+    "extra": "k=10, seed=0"
+  },
+  {
+    "name": "words_v1_80.txt",
+    "n": 80,
+    "k": 16,
+    "dead": 7,
+    "dead_ratio": 0.0875,
+    "starts": 73,
+    "first_wins": 59,
+    "p_first": 0.8082191780821918,
+    "max_nodes": 31849,
+    "seconds": 1.2,
+    "extra": "k=12, seed=1"
+  }
+]
