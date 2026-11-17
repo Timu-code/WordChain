@@ -67,6 +67,8 @@ class EvalCallback(BaseCallback):
         return True
 
     def _on_training_start(self):
+        # 같은 폴더에서 다시 시작해도 이전(중단된) 실행의 기록이 섞이지 않도록 평가 기록을 비운다.
+        open(self.log_path, "w", encoding="utf-8").close()
         if self.pool is not None:
             self.pool.add(self.model.policy)
         self.evaluate()
