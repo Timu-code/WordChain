@@ -1,0 +1,11 @@
+{
+  "name": "exp2_80_agg",
+  "words": "words_v1_80.txt",
+  "total_steps": 300000,
+  "eval_every": 50000,
+  "snapshot_every": 25000,
+  "opponent": "selfplay",
+  "p_latest": 0.5,
+  "p_past": 0.3,
+  "used_obs": false
+}
