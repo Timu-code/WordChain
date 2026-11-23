@@ -1,0 +1,12 @@
+{
+  "words": "words_v1.txt",
+  "total_steps": 300000,
+  "eval_every": 50000,
+  "snapshot_every": 25000,
+  "name": "lad_158_used",
+  "opponent": "selfplay",
+  "p_latest": 0.5,
+  "p_past": 0.3,
+  "used_obs": true,
+  "dueum": false
+}
