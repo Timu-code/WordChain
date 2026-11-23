@@ -1,8 +1,10 @@
-"""학습한 정책을 소규모 어휘(v1_mini)에서 minimax 최적 정책과 비교한다.
+"""학습한 정책을 minimax 최적 정책과 비교한다. 어휘·관측 설정은 실행 폴더의 config.json을 따른다.
 
 사용: python src/eval_minimax.py <run이름> <seed> [체크포인트 이름=final]
-지표: (1) minimax 상대 승률, (2) 이길 수 있는 상태에서 승리 수를 고른 비율.
+지표: (1) minimax 상대 승률(선공/후공 분리), (2) 이길 수 있는 상태에서 승리 수를 고른 비율.
+여러 모델을 한 번에 평가하려면 eval_minimax_batch.py를 쓴다.
 """
+import json
 import os
 import sys
 
@@ -14,41 +16,57 @@ from evaluate import play
 from minimax import Minimax
 from selfplay import ModelPolicy
 
-name, seed = sys.argv[1], int(sys.argv[2])
-ckpt = sys.argv[3] if len(sys.argv) > 3 else "final"
-words = load_words("words_v1_mini.txt")
-import json
-cfg = json.load(open(os.path.join(ROOT, "runs", name, f"seed{seed}", "config.json"), encoding="utf-8"))
-core = WordChainCore(words, dueum=False, used_obs=cfg.get("used_obs", False))
-mm = Minimax(core, node_limit=80_000_000, seed=0)
-model = MaskablePPO.load(os.path.join(ROOT, "runs", name, f"seed{seed}", ckpt), device="cpu")
-me = ModelPolicy(model.policy, deterministic=True)
 
-r = play(me, mm, words, n_games=1000, seed=0, core=core)
-print(f"vs Minimax 승률 {r['win_rate']:.3f} CI[{r['ci'][0]:.3f},{r['ci'][1]:.3f}] "
-      f"선 {r['first_win_rate']:.3f} 후 {r['second_win_rate']:.3f}")
+def evaluate_policy(me, words, used_obs=False, dueum=False, games=1000, pos_games=2000,
+                    node_limit=80_000_000):
+    """me: act(core) 인터페이스를 가진 정책. minimax는 이 어휘에서 정확히 풀 수 있어야 한다."""
+    core = WordChainCore(words, dueum=dueum, used_obs=used_obs)
+    mm = Minimax(core, node_limit=node_limit, seed=0)
+    r = play(me, mm, words, n_games=games, seed=0, core=core)
 
-# 무작위 진행 중 '이기는 수가 존재하는 상태'에서 정책이 승리 수를 고른 비율
-rng = np.random.default_rng(1)
-hit = tot = 0
-for g in range(2000):
-    core.reset_state()
-    while True:
-        w = int(rng.integers(core.n))
-        if core.eff[core.last[w]] - core.self_follow[w] >= 1:
-            break
-    core.play_word(w)
-    mover = 0
-    while core.n_options() > 0:
-        core.mover = mover
-        cand = [int(x) for x in core.candidates()]
-        used = mm._used_mask()
-        win = {x for x in cand if not mm.wins(mm.last[x], used | (1 << x))}
-        a = me.act(core)
-        if win:
-            tot += 1
-            hit += a in win
-        # 진행은 무작위로(다양한 상태 방문)
-        core.play_word(int(rng.choice(cand)))
-        mover = 1 - mover
-print(f"승리 수가 있는 상태 {tot}개 중 정책이 승리 수 선택: {hit / max(1, tot):.3f}")
+    # 무작위 진행 중 '이기는 수가 존재하는 상태'에서 정책이 승리 수를 고른 비율
+    rng = np.random.default_rng(1)
+    hit = tot = 0
+    for _ in range(pos_games):
+        core.reset_state()
+        while True:
+            w = int(rng.integers(core.n))
+            if core.eff[core.last[w]] - core.self_follow[w] >= 1:
+                break
+        core.play_word(w)
+        mover = 0
+        while core.n_options() > 0:
+            core.mover = mover
+            cand = [int(x) for x in core.candidates()]
+            used = mm._used_mask()
+            win = {x for x in cand if not mm.wins(mm.last[x], used | (1 << x))}
+            a = me.act(core)
+            if win:
+                tot += 1
+                hit += a in win
+            core.play_word(int(rng.choice(cand)))   # 진행은 무작위로(다양한 상태 방문)
+            mover = 1 - mover
+    return dict(win_rate=r["win_rate"], ci_lo=r["ci"][0], ci_hi=r["ci"][1],
+                first=r["first_win_rate"], second=r["second_win_rate"],
+                hit=hit / max(1, tot), n_pos=tot, nodes=mm.nodes)
+
+
+def evaluate_run(name, seed, ckpt="final", **kw):
+    run = os.path.join(ROOT, "runs", name, f"seed{seed}")
+    with open(os.path.join(run, "config.json"), encoding="utf-8") as f:
+        cfg = json.load(f)
+    words = load_words(cfg["words"])
+    model = MaskablePPO.load(os.path.join(run, ckpt), device="cpu")
+    me = ModelPolicy(model.policy, deterministic=True)
+    res = evaluate_policy(me, words, used_obs=cfg.get("used_obs", False),
+                          dueum=cfg.get("dueum", False), **kw)
+    res.update(name=name, seed=seed, words=cfg["words"], n_words=len(words),
+               used_obs=cfg.get("used_obs", False))
+    return res
+
+
+if __name__ == "__main__":
+    r = evaluate_run(sys.argv[1], int(sys.argv[2]), sys.argv[3] if len(sys.argv) > 3 else "final")
+    print(f"vs Minimax 승률 {r['win_rate']:.3f} CI[{r['ci_lo']:.3f},{r['ci_hi']:.3f}] "
+          f"선 {r['first']:.3f} 후 {r['second']:.3f}")
+    print(f"승리 수가 있는 상태 {r['n_pos']}개 중 정책이 승리 수 선택: {r['hit']:.3f}")

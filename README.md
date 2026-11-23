@@ -56,6 +56,9 @@ python src/train.py --config configs/ppo_v1_selfplay.json
 # 기준선 대전표, minimax 점검 (수 분 소요)
 python src/run_baselines.py
 
+# 학습 결과를 minimax(최적 정책)와 대결시켜 평가 (소규모 어휘, 모델마다 수 분 소요)
+python src/eval_minimax_batch.py exp1_R exp1_B exp1_P exp1_M
+
 # 학습 곡선, 체크포인트 간 승률 행렬
 python src/analyze.py curves ppo_v1_random ppo_v1_selfplay
 python src/analyze.py matrix ppo_v1_selfplay 0 words_v1.txt
@@ -100,7 +103,8 @@ python src/data_build.py
 | `src/selfplay.py` | 정책 풀, 상대 샘플링 |
 | `src/train.py` | MaskablePPO 학습 |
 | `src/analyze.py` | 학습 곡선, 체크포인트 승률 행렬 |
-| `src/eval_minimax.py` | 학습한 정책과 최적 정책 비교 |
+| `src/eval_minimax.py` | 학습한 정책 하나를 최적 정책(minimax)과 비교 |
+| `src/eval_minimax_batch.py` | 여러 학습 결과를 minimax로 한 번에 평가해 설정별 표 생성 |
 | `src/analyze_*.py` | 관측 모호성, minimax 한계, 두음법칙·상대 유형 분석 |
 | `src/data_build.py` | 우리말샘 JSON에서 단어 목록 생성 |
 | `src/build_solvable_vocab.py` | minimax로 풀 수 있는 소규모 어휘 생성, 선공 필승 비율 계산 |
