@@ -17,17 +17,40 @@ from minimax import Minimax
 from selfplay import ModelPolicy
 
 
-def evaluate_policy(me, words, used_obs=False, dueum=False, games=1000, pos_games=2000,
-                    node_limit=80_000_000):
-    """me: act(core) 인터페이스를 가진 정책. minimax는 이 어휘에서 정확히 풀 수 있어야 한다."""
+class _PerGame:
+    """게임이 시작될 때마다 minimax 기억(메모)을 비운다.
+
+    어휘가 43단어 이상이면 게임마다 처음 보는 상태가 대부분이라 메모를 공유해도 거의 재사용되지 않고
+    메모리만 계속 늘어난다. 비우면 메모리가 게임 하나 분량으로 일정하다. 노드 한도도 게임당 한도가 된다.
+    """
+
+    def __init__(self, mm):
+        self.mm, self.total = mm, 0
+
+    def reset(self):
+        self.total += self.mm.nodes
+        self.mm.nodes = 0
+        self.mm.memo.clear()
+
+    def act(self, core):
+        if core.n_used <= 2:   # minimax의 첫 차례(시작 단어 직후 또는 상대가 한 수 둔 직후) = 새 게임
+            self.reset()
+        return self.mm.act(core)
+
+
+def evaluate_policy(me, words, used_obs=False, dueum=False, games=1000, pos_games=300,
+                    node_limit=20_000_000):
+    """me: act(core) 인터페이스를 가진 정책. node_limit은 게임 하나(또는 판정 대상 상태 하나)당 minimax 노드 한도."""
     core = WordChainCore(words, dueum=dueum, used_obs=used_obs)
     mm = Minimax(core, node_limit=node_limit, seed=0)
-    r = play(me, mm, words, n_games=games, seed=0, core=core)
+    pg = _PerGame(mm)
+    r = play(me, pg, words, n_games=games, seed=0, core=core)
 
     # 무작위 진행 중 '이기는 수가 존재하는 상태'에서 정책이 승리 수를 고른 비율
     rng = np.random.default_rng(1)
     hit = tot = 0
     for _ in range(pos_games):
+        pg.reset()
         core.reset_state()
         while True:
             w = int(rng.integers(core.n))
@@ -46,9 +69,10 @@ def evaluate_policy(me, words, used_obs=False, dueum=False, games=1000, pos_game
                 hit += a in win
             core.play_word(int(rng.choice(cand)))   # 진행은 무작위로(다양한 상태 방문)
             mover = 1 - mover
+    pg.reset()
     return dict(win_rate=r["win_rate"], ci_lo=r["ci"][0], ci_hi=r["ci"][1],
                 first=r["first_win_rate"], second=r["second_win_rate"],
-                hit=hit / max(1, tot), n_pos=tot, nodes=mm.nodes)
+                hit=hit / max(1, tot), n_pos=tot, n_games=games, n_pos_games=pos_games, nodes=pg.total)
 
 
 def evaluate_run(name, seed, ckpt="final", **kw):

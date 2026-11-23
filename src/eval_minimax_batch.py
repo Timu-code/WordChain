@@ -1,11 +1,13 @@
 """여러 학습 결과를 minimax로 한 번에 평가하고 설정별 표를 만든다.
 
 사용: python src/eval_minimax_batch.py exp1_R exp1_B exp1_P exp1_M [--games 1000] [--pos-games 2000]
-                                       [--out results/minimax_eval.md] [--node-limit 80000000] [--force]
+                                       [--out results/minimax_eval.md] [--node-limit 20000000] [--force]
 
 - runs/<이름>/seed*/final.zip 을 모두 찾아 순서대로 평가한다(메모리 때문에 한 번에 하나씩).
 - 모델마다 결과를 runs/<이름>/seed<n>/minimax_eval.json 에 저장한다. 이미 있으면 건너뛴다(--force로 다시 계산).
   중간에 멈춰도 같은 명령으로 이어서 할 수 있다.
+- 비용 주의: 어휘가 43단어 이상이면 상태가 거의 재사용되지 않아 minimax 비용이 크게 늘어난다(43단어 모델 하나가 게임당 약 0.4M 노드).
+  게임마다 minimax 메모를 비우므로 메모리는 일정하지만 시간이 든다. 큰 어휘는 --games 300 --pos-games 100 정도로 줄여 쓴다.
 - 이론 상한: results/solvable_vocab.json 에 있는 어휘는 선공 필승 비율 p로 계산(완벽한 정책의 기대 승률: 선공 p, 후공 1−p).
 """
 import argparse
@@ -44,8 +46,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("names", nargs="+")
     ap.add_argument("--games", type=int, default=1000)
-    ap.add_argument("--pos-games", type=int, default=2000)
-    ap.add_argument("--node-limit", type=int, default=80_000_000, help="minimax 노드 한도(메모리와 비례)")
+    ap.add_argument("--pos-games", type=int, default=300)
+    ap.add_argument("--node-limit", type=int, default=20_000_000, help="게임(또는 상태) 하나당 minimax 노드 한도(메모리와 비례)")
     ap.add_argument("--out", default=os.path.join("results", "minimax_eval.md"))
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args()

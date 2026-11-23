@@ -56,7 +56,7 @@ python src/train.py --config configs/ppo_v1_selfplay.json
 # 기준선 대전표, minimax 점검 (수 분 소요)
 python src/run_baselines.py
 
-# 학습 결과를 minimax(최적 정책)와 대결시켜 평가 (소규모 어휘, 모델마다 수 분 소요)
+# 학습 결과를 minimax(최적 정책)와 대결시켜 평가 (모델마다 수 분 소요, 43단어 이상은 --games 300 --pos-games 100 권장)
 python src/eval_minimax_batch.py exp1_R exp1_B exp1_P exp1_M
 
 # 학습 곡선, 체크포인트 간 승률 행렬
