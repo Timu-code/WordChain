@@ -1,0 +1,12 @@
+{
+  "name": "exp4_69_s05",
+  "words": "words_v1_69.txt",
+  "total_steps": 300000,
+  "eval_every": 10000,
+  "snapshot_every": 25000,
+  "opponent": "selfplay",
+  "p_latest": 0.5,
+  "p_past": 0.3,
+  "used_obs": false,
+  "shaping_lambda": 0.05
+}
