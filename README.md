@@ -59,6 +59,9 @@ python src/run_baselines.py
 # 학습 결과를 minimax(최적 정책)와 대결시켜 평가 (모델마다 수 분 소요, 43단어 이상은 --games 300 --pos-games 100 권장)
 python src/eval_minimax_batch.py exp1_R exp1_B exp1_P exp1_M
 
+# 보상 설계 비교: 수렴 속도와 탐욕 쪽으로 쏠림(--bias는 minimax 사용)
+python src/reward_compare.py exp4_35_s00 exp4_35_s05 --bias
+
 # 학습 곡선, 체크포인트 간 승률 행렬
 python src/analyze.py curves ppo_v1_random ppo_v1_selfplay
 python src/analyze.py matrix ppo_v1_selfplay 0 words_v1.txt
@@ -105,6 +108,7 @@ python src/data_build.py
 | `src/analyze.py` | 학습 곡선, 체크포인트 승률 행렬 |
 | `src/eval_minimax.py` | 학습한 정책 하나를 최적 정책(minimax)과 비교 |
 | `src/eval_minimax_batch.py` | 여러 학습 결과를 minimax로 한 번에 평가해 설정별 표 생성 |
+| `src/reward_compare.py` | 보상 설계 비교(수렴 속도, 탐욕 쪽으로 쏠림 지표) |
 | `src/analyze_*.py` | 관측 모호성, minimax 한계, 두음법칙·상대 유형 분석 |
 | `src/data_build.py` | 우리말샘 JSON에서 단어 목록 생성 |
 | `src/build_solvable_vocab.py` | minimax로 풀 수 있는 소규모 어휘 생성, 선공 필승 비율 계산 |

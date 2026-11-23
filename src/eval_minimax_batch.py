@@ -49,6 +49,7 @@ def main():
     ap.add_argument("--pos-games", type=int, default=300)
     ap.add_argument("--node-limit", type=int, default=20_000_000, help="게임(또는 상태) 하나당 minimax 노드 한도(메모리와 비례)")
     ap.add_argument("--out", default=os.path.join("results", "minimax_eval.md"))
+    ap.add_argument("--share-memo", action="store_true", help="게임 사이에 minimax 메모를 공유(35단어 이하에서 빠름, --node-limit은 전체 한도로 80000000 권장)")
     ap.add_argument("--force", action="store_true")
     args = ap.parse_args()
 
@@ -68,7 +69,7 @@ def main():
             print(f"[{name} seed{seed}] 평가 시작", flush=True)
             try:
                 r = evaluate_run(name, seed, games=args.games, pos_games=args.pos_games,
-                                node_limit=args.node_limit)
+                                node_limit=args.node_limit, share_memo=args.share_memo)
             except SolveLimit:
                 print(f"[{name} seed{seed}] minimax 노드 한도 초과 - 제외", flush=True)
                 continue
