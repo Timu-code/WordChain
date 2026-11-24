@@ -62,6 +62,9 @@ python src/eval_minimax_batch.py exp1_R exp1_B exp1_P exp1_M
 # 보상 설계 비교: 수렴 속도와 탐욕 쪽으로 쏠림(--bias는 minimax 사용)
 python src/reward_compare.py exp4_35_s00 exp4_35_s05 --bias
 
+# 모델끼리 직접 대전 (같은 어휘·두음법칙 설정, 관측 설계가 달라도 됨)
+python src/head2head.py str_p52_agg str_p52_used
+
 # 큰 어휘(5,015단어) 결과 분석: 어휘 구조, 기준선 대전, 선택 양상 (minimax 불필요)
 python src/analyze_v2.py exp3_v2_off exp3_v2_on
 
@@ -113,6 +116,8 @@ python src/data_build.py
 | `src/eval_minimax_batch.py` | 여러 학습 결과를 minimax로 한 번에 평가해 설정별 표 생성 |
 | `src/reward_compare.py` | 보상 설계 비교(수렴 속도, 탐욕 쪽으로 쏠림 지표) |
 | `src/analyze_v2.py` | 큰 어휘 학습 결과 분석(두음법칙 켬/끔 비교, minimax 불필요) |
+| `src/head2head.py` | 모델끼리 직접 대전 총당 승률표 |
+| `src/build_structure_vocab.py` | 선공 필승 비율이 다른 소규모 어휘 탐색 |
 | `src/analyze_*.py` | 관측 모호성, minimax 한계, 두음법칙·상대 유형 분석 |
 | `src/data_build.py` | 우리말샘 JSON에서 단어 목록 생성 |
 | `src/build_solvable_vocab.py` | minimax로 풀 수 있는 소규모 어휘 생성, 선공 필승 비율 계산 |

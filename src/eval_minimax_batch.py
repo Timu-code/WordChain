@@ -31,11 +31,14 @@ def seed_dirs(name):
 
 
 def theory():
-    p = os.path.join(ROOT, "results", "solvable_vocab.json")
-    if not os.path.exists(p):
-        return {}
-    with open(p, encoding="utf-8") as f:
-        return {r["name"]: r["p_first"] for r in json.load(f)}
+    """어휘 파일 이름 -> 선공 필승 비율 p. solvable_vocab.json과 structure_vocab_scan.json(선택된 어휘)에서 읽는다."""
+    out = {}
+    for fn, rows in (("solvable_vocab.json", lambda d: d), ("structure_vocab_scan.json", lambda d: [dict(name=r["file"], p_first=r["p"]) for r in d["chosen"]])):
+        p = os.path.join(ROOT, "results", fn)
+        if os.path.exists(p):
+            with open(p, encoding="utf-8") as f:
+                out.update({r["name"]: r["p_first"] for r in rows(json.load(f))})
+    return out
 
 
 def pct(vals):
