@@ -45,6 +45,8 @@ py -m venv .venv
 
 ## 사용법
 
+아래 `python`은 가상환경의 파이썬이다. 가상환경을 켜지 않았다면 `.venv\Scripts\python`으로 바꿔 실행한다(예: `.venv\Scripts\python src/web_app.py`). 켜려면 PowerShell에서 `.venv\Scripts\Activate.ps1`(실행 정책 오류가 나면 명령 프롬프트에서 `.venv\Scripts\activate`).
+
 ```
 # 짧은 학습 (약 1분)
 python src/train.py --config configs/ppo_v1_random.json --set total_steps=40000 eval_every=20000 seed=99
@@ -67,6 +69,9 @@ python src/head2head.py str_p52_agg str_p52_used
 
 # 큰 어휘(5,015단어) 결과 분석: 어휘 구조, 기준선 대전, 선택 양상 (minimax 불필요)
 python src/analyze_v2.py exp3_v2_off exp3_v2_on
+
+# 웹 대전 (사람 대 AI, 브라우저에서 http://127.0.0.1:5000 접속, 학습된 모델 필요)
+python src/web_app.py
 
 # 학습 곡선, 체크포인트 간 승률 행렬
 python src/analyze.py curves ppo_v1_random ppo_v1_selfplay
@@ -117,9 +122,14 @@ python src/data_build.py
 | `src/reward_compare.py` | 보상 설계 비교(수렴 속도, 탐욕 쪽으로 쏠림 지표) |
 | `src/analyze_v2.py` | 큰 어휘 학습 결과 분석(두음법칙 켬/끔 비교, minimax 불필요) |
 | `src/head2head.py` | 모델끼리 직접 대전 총당 승률표 |
+| `src/build_definitions.py` | 웹 대전에 보여 줄 단어 뜻풀이를 우리말샘에서 추출(`data/definitions.json` 생성) |
+| `src/game_session.py` | 사람 대 AI 대전 로직(상대 선택지 수, 최적해 판정) |
+| `web/fonts/` | 웹 대전 화면 글꼴 Pretendard(SIL OFL 1.1, `LICENSE.txt` 포함) |
+| `src/web_app.py`, `web/index.html` | 웹 서버(Flask)와 화면 |
 | `src/build_structure_vocab.py` | 선공 필승 비율이 다른 소규모 어휘 탐색 |
 | `src/analyze_*.py` | 관측 모호성, minimax 한계, 두음법칙·상대 유형 분석 |
 | `src/data_build.py` | 우리말샘 JSON에서 단어 목록 생성 |
 | `src/build_solvable_vocab.py` | minimax로 풀 수 있는 소규모 어휘 생성, 선공 필승 비율 계산 |
+| `models/` | 웹 대전용으로 저장소에 올린 학습 모델 3개(`exp3_v2_on`, `exp2_69_used`, `exp1_M`, 시드 0, 약 29MB). `runs/`는 올리지 않는다. |
 | `tests/` | 환경·규칙·자기 대전 테스트 |
 | `configs/` | 학습 설정 |

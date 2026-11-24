@@ -6,3 +6,4 @@ gymnasium==1.0.0
 stable-baselines3==2.4.0
 sb3-contrib==2.4.0
 tensorboard
+flask==3.1.3

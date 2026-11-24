@@ -3,6 +3,7 @@
 출처: 국립국어원 우리말샘 (CC BY-SA 2.0 KR), 전체 내려받기 JSON 20261004.
 변형물(이 폴더의 `words_*.txt`)도 같은 라이선스(CC BY-SA 2.0 KR)로 공유해야 한다.
 용례 문장은 저장·사용하지 않았다(존재 여부만 필터에 사용).
+웹 대전에 보여 주는 단어 뜻풀이는 `definitions.json`에 있다(`python src/build_definitions.py`로 생성, 뜻풀이만 사용, 같은 라이선스 CC BY-SA 2.0 KR).
 생성: `python src/data_build.py`, 시드 0.
 
 ## 정제 단계별 개수 (기대값과 대조)
