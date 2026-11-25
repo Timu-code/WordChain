@@ -116,6 +116,18 @@ def report():
     L += ["## 빈도 기준에 따른 남는 단어 수", "", "| 최소 빈도 | v2 | core2 | 전체 |", "|---|---|---|---|"]
     for t in thr:
         L.append(f"| {t} 이상 | {sum(freq[w] >= t for w in v2):,} | {sum(freq[w] >= t for w in sets['core2(12,674)'] if w in freq):,} | {sum(f >= t for f in freq.values()):,} |")
+    import random as _r                                     # 일상어 후보 표(일반 뜻 + 그 뜻의 용례 + 빈도 기준)
+    from analyze_v2 import vocab_structure
+    from data_build import random_game_length
+    L += ["", "## 일상어 후보 (일반 뜻이 있고 그 뜻에 용례가 있으며 빈도 기준 이상, 조사·활용형 모양 단어 제외)", "",
+          "| 최소 빈도 | 단어 수 | 한방 비율(두음법칙 켬) | 평균 상대 선택지 | 무작위 평균 길이 |", "|---|---|---|---|---|"]
+    for t in (10, 20, 40):
+        ws = daily_words(info, t)
+        s = vocab_structure(ws, True)
+        L.append(f"| {t} | {len(ws):,} | {s['dead_ratio']:.1%} | {s['mean_opp']:.1f} | {random_game_length(ws, _r.Random(0), n=1500):.1f} |")
+    ws = daily_words(info, 40)
+    L += ["", f"`data/words_daily.txt`는 최소 빈도 40으로 만든 {len(ws):,}개 목록이다(`python src/vocab_familiarity.py build 40`).", "",
+          "무작위 40개: " + ", ".join(_r.Random(1).sample(ws, 40)), ""]
     open(os.path.join(ROOT, "results", "vocab_familiarity.md"), "w", encoding="utf-8", newline="\n").write("\n".join(L) + "\n")
     print("\n".join(L))
 
