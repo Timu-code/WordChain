@@ -55,6 +55,12 @@ python src/train.py --config configs/ppo_v1_random.json --set total_steps=40000 
 python src/train.py --config configs/ppo_v1_random.json
 python src/train.py --config configs/ppo_v1_selfplay.json
 
+# 여러 시드로 학습 (설정 하나를 시드 0, 1, 2 순서로, 이미 끝난 시드는 건너뜀)
+python src/run_seeds.py --config configs/exp1_M.json --seeds 0 1 2
+
+# 시드별 결과 표: 학습 중 마지막 기준선 상대 평가(상대당 200판)의 평균 ± 표준편차, results/summary.md에도 저장
+python src/summarize.py exp1_R exp1_B exp1_P exp1_M --tag exp1-start
+
 # 기준선 대전표, minimax 점검 (수 분 소요)
 python src/run_baselines.py
 
@@ -116,6 +122,8 @@ python src/data_build.py
 | `src/evaluate.py` | 대전 평가(선·후공, 윌슨 신뢰구간) |
 | `src/selfplay.py` | 정책 풀, 상대 샘플링 |
 | `src/train.py` | MaskablePPO 학습 |
+| `src/run_seeds.py` | 설정 하나를 여러 시드로 순서대로 학습(이미 끝난 시드는 건너뜀) |
+| `src/summarize.py` | 설정별 기준선 상대 승률(학습 중 마지막 평가)의 시드 평균 ± 표준편차 표 |
 | `src/analyze.py` | 학습 곡선, 체크포인트 승률 행렬 |
 | `src/eval_minimax.py` | 학습한 정책 하나를 최적 정책(minimax)과 비교 |
 | `src/eval_minimax_batch.py` | 여러 학습 결과를 minimax로 한 번에 평가해 설정별 표 생성 |
