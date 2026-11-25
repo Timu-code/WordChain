@@ -32,5 +32,6 @@
 | words_full_core2.txt | 12,674 | Core2 전체 |
 | words_v2.txt | 5,015 | Core2 층화 추출(시드 0) |
 | words_holdout.txt | 1,959 | v2와 겹치지 않음: 0개 겹침 |
+| words_daily.txt | 6,981 | 일상어 목록(`python src/vocab_familiarity.py build 40`): 일반 뜻이 있고 빈도 40 이상, 확장 실험용 |
 | words_v1.txt | 158 | 글자 기지미이일세발전사신비문부공우시적자구국, 집합 밖 추가 비율 0.05, 한방 8개(5.1%), 무작위 대전 평균 18.2턴, 기준 충족 |
 | words_v1_mini.txt | 35 | 글자 기지미이일세, 집합 밖 추가 비율 0.05, 한방 2개(5.7%), 무작위 대전 평균 12.8턴, 기준 충족 |

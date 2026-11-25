@@ -1,0 +1,12 @@
+{
+  "words": "words_daily.txt",
+  "total_steps": 400000,
+  "eval_every": 25000,
+  "snapshot_every": 25000,
+  "name": "ext_daily_400k",
+  "opponent": "selfplay",
+  "p_latest": 0.5,
+  "p_past": 0.3,
+  "dueum": true,
+  "used_obs": false
+}
