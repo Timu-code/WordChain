@@ -16,14 +16,16 @@ from env import ROOT, WordChainCore, load_words
 from minimax import Minimax, SolveLimit
 
 MAX_VERDICT_WORDS = 100
+MIN_FIRST_OPTIONS = 3       # 자동 시작 단어: 먼저 두는 쪽의 선택지가 이 수 이상이어야 한다
 VERDICT_NODE_LIMIT = 3_000_000
 
 PRESETS = {
+    "daily": dict(label="일상어 6,981단어 (두음법칙)", words="words_daily.txt", dueum=True, run="ext_daily_400k", model_seed=0),
     "v2": dict(label="5,015단어 (두음법칙)", words="words_v2.txt", dueum=True, run="exp3_v2_on"),
-    "v69": dict(label="69단어 (최적해 판정)", words="words_v1_69.txt", dueum=False, run="exp2_69_used"),
-    "v35": dict(label="35단어 (최적해 판정)", words="words_v1_mini.txt", dueum=False, run="exp1_M"),
+    "v69": dict(label="69단어 연구용 (최적해 판정)", words="words_v1_69.txt", dueum=False, run="exp2_69_used"),
+    "v35": dict(label="35단어 연구용 (최적해 판정)", words="words_v1_mini.txt", dueum=False, run="exp1_M"),
 }
-OPPONENTS = {"ai": "학습한 AI", "greedy": "탐욕형", "killer": "한방 우선형", "random": "무작위"}
+OPPONENTS = {"ai": "AI", "greedy": "탐욕형", "killer": "한방 우선형", "random": "무작위"}
 
 _MODELS = {}
 _DEFS = None
@@ -81,7 +83,7 @@ class GameSession:
         self.rng = random.Random(seed)
         self.human = 0 if human_first else 1
         if opponent == "ai":
-            policy, dim, used = _load_model(p["run"], model_seed)
+            policy, dim, used = _load_model(p["run"], p.get("model_seed", model_seed))
             self.core = WordChainCore(self.words, dueum=p["dueum"], used_obs=used)
             self.opp = ModelAct(policy, dim)
         else:
@@ -91,10 +93,15 @@ class GameSession:
         self.mm = Minimax(c) if len(self.words) <= MAX_VERDICT_WORDS else None
         c.reset_state()
         if start_word is None:
-            start = self.rng.choice([i for i in range(c.n) if c.eff[c.last[i]] - c.self_follow[i] >= 1])
+            valid = [i for i in range(c.n) if c.eff[c.last[i]] - c.self_follow[i] >= 1]
+            for _ in range(500):          # 첫 수에 한방 단어가 있으면 먼저 두는 쪽이 바로 이겨 판이 1수에 끝나므로 그런 시작은 피한다
+                start = self.rng.choice(valid)
+                if self._fair_start(start):
+                    break
+            c.reset_state()
         else:
             if start_word not in self.index:
-                raise ValueError(f"사전에 없는 시작 단어입니다: {start_word}")
+                raise ValueError(f"이 게임의 단어 목록({len(self.words):,}개)에 없는 시작 단어입니다: {start_word}")
             start = self.index[start_word]
             if c.eff[c.last[start]] - c.self_follow[start] < 1:
                 raise ValueError("이을 수 있는 단어가 없는 시작 단어입니다.")
@@ -106,6 +113,14 @@ class GameSession:
             self._ai_turn()
 
     # ---- 보조 ----
+    def _fair_start(self, s):
+        """시작 단어 s 다음에 먼저 두는 쪽이 한방 단어 없이 MIN_FIRST_OPTIONS개 이상의 선택지를 갖는가."""
+        c = self.core
+        c.reset_state()
+        c.play_word(s)
+        cand = c.candidates()
+        return len(cand) >= MIN_FIRST_OPTIONS and not (c.opp_options_after(cand) == 0).any()
+
     def _verdict(self, w):
         """w를 두면 이기는가(최적 기준). 판정 불가면 None."""
         if self.mm is None:
@@ -157,7 +172,7 @@ class GameSession:
         if self.winner:
             raise ValueError("이미 끝난 게임입니다.")
         if word not in self.index:
-            raise ValueError("사전에 없는 단어입니다.")
+            raise ValueError(f"이 게임의 단어 목록({len(self.words):,}개)에 없는 단어입니다. 실제 단어여도 입력할 수 없고, AI도 같은 목록만 씁니다.")
         w = self.index[word]
         if c.used[w]:
             raise ValueError("이미 사용한 단어입니다.")

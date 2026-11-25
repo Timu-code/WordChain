@@ -18,6 +18,10 @@ from env import ROOT, WordChainCore, WordChainEnv, load_words
 from evaluate import play
 from selfplay import MixedOpponent, ModelPolicy, PolicyPool
 
+# 행동이 수천 개면 float32 확률 합의 미세한 오차가 PyTorch 검증 허용치(1e-6)를 넘어 학습이 멈출 수 있다
+# (ext_daily_on 시드 1, 6,981단어). 가중치와 확률에는 NaN이 없었고 학습 계산에는 영향이 없다.
+torch.distributions.Distribution.set_default_validate_args(False)
+
 DEFAULT = dict(
     name="ppo_v1_random", words="words_v1.txt", dueum=False, used_obs=False,
     opponent="random",          # random | greedy | killer | selfplay

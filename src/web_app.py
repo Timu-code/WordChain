@@ -75,6 +75,6 @@ if __name__ == "__main__":
     args = ap.parse_args()
     print("모델을 불러오는 중입니다(약 10초).", flush=True)
     for p in PRESETS.values():     # 첫 게임이 느리지 않도록 미리 불러온다
-        _load_model(p["run"])
+        _load_model(p["run"], p.get("model_seed", 0))
     print(f"준비됐습니다. http://127.0.0.1:{args.port}", flush=True)
     app.run(host="127.0.0.1", port=args.port, debug=False)

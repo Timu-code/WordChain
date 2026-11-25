@@ -44,6 +44,9 @@ def main():
     need = set()
     for p in PRESETS.values():
         need |= set(load_words(p["words"]))
+    daily = os.path.join(ROOT, "data", "words_daily.txt")      # 일상어 목록(웹 대전에 추가 예정)
+    if os.path.exists(daily):
+        need |= set(load_words("words_daily.txt"))
     best = {}                                  # 단어 -> (의미 번호, 뜻풀이)
     files = sorted(glob.glob(os.path.join(ROOT, "data", "raw", "*.json")))
     if not files:

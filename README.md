@@ -122,6 +122,7 @@ python src/data_build.py
 | `src/reward_compare.py` | 보상 설계 비교(수렴 속도, 탐욕 쪽으로 쏠림 지표) |
 | `src/analyze_v2.py` | 큰 어휘 학습 결과 분석(두음법칙 켬/끔 비교, minimax 불필요) |
 | `src/head2head.py` | 모델끼리 직접 대전 총당 승률표 |
+| `src/vocab_familiarity.py` | 단어 일상성(뜻풀이 말뭉치 빈도) 집계·점검, 일상어 목록 `words_daily.txt` 생성 |
 | `src/build_definitions.py` | 웹 대전에 보여 줄 단어 뜻풀이를 우리말샘에서 추출(`data/definitions.json` 생성) |
 | `src/game_session.py` | 사람 대 AI 대전 로직(상대 선택지 수, 최적해 판정) |
 | `web/fonts/` | 웹 대전 화면 글꼴 Pretendard(SIL OFL 1.1, `LICENSE.txt` 포함) |
@@ -130,6 +131,6 @@ python src/data_build.py
 | `src/analyze_*.py` | 관측 모호성, minimax 한계, 두음법칙·상대 유형 분석 |
 | `src/data_build.py` | 우리말샘 JSON에서 단어 목록 생성 |
 | `src/build_solvable_vocab.py` | minimax로 풀 수 있는 소규모 어휘 생성, 선공 필승 비율 계산 |
-| `models/` | 웹 대전용으로 저장소에 올린 학습 모델 3개(`exp3_v2_on`, `exp2_69_used`, `exp1_M`, 시드 0, 약 29MB). `runs/`는 올리지 않는다. |
+| `models/` | 웹 대전용으로 저장소에 올린 학습 모델 4개(`ext_daily_400k`, `exp3_v2_on`, `exp2_69_used`, `exp1_M`, 시드 0, 약 59MB). `runs/`는 올리지 않는다. |
 | `tests/` | 환경·규칙·자기 대전 테스트 |
 | `configs/` | 학습 설정 |

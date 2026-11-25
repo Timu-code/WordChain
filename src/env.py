@@ -16,6 +16,14 @@ from gymnasium import spaces
 
 from rules import initial_sound_rule
 
+# 행동이 수천 개인 분포에서는 float32 확률 합의 미세한 오차가 PyTorch 검증 허용치(1e-6)를 넘어 학습·평가·웹 대전이 멈출 수 있다
+# (6,981단어, ext_daily_on 시드 1). NaN이 아니라 수치 오차이므로 검증만 끈다. 모든 스크립트가 env를 읽으므로 여기서 한 번에 적용한다.
+try:
+    import torch
+    torch.distributions.Distribution.set_default_validate_args(False)
+except ImportError:
+    pass
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 

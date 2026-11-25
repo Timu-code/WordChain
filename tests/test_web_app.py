@@ -68,6 +68,35 @@ def test_meanings_in_log_and_hints():
     assert h["words"] and all(h["meanings"][w] for w in h["words"])
 
 
+def test_unknown_word_message_mentions_word_list():
+    g = GameSession("v35", "greedy", human_first=True, seed=1)
+    with pytest.raises(ValueError, match="단어 목록"):
+        g.human_move("없는단어")
+    with pytest.raises(ValueError, match="단어 목록"):
+        GameSession("v35", "greedy", start_word="없는단어")
+
+
+def test_daily_preset_with_model():
+    g = GameSession("daily", "ai", human_first=False, seed=2)
+    assert len(g.words) == 6981 and g.state()["log"][1]["by"] == "ai" and g.state()["log"][1]["meaning"]
+    w = g.hints(limit=1)[0][0]
+    g.human_move(w)
+    assert g.state()["log"][-1]["by"] in ("ai", "human")
+
+
+@pytest.mark.parametrize("preset", ["daily", "v2", "v69", "v35"])
+def test_auto_start_never_ends_in_one_move(preset):
+    for seed in range(40):
+        for first in (True, False):
+            g = GameSession(preset, "greedy", human_first=first, seed=seed)
+            c = g.core
+            if first:                      # 사람이 먼저: 사람의 첫 수에 한방 단어가 없고 선택지가 충분하다
+                cand = c.candidates()
+                assert len(cand) >= 3 and not (c.opp_options_after(cand) == 0).any()
+            else:                          # AI가 먼저: AI가 첫 수에 바로 이기지 못했다
+                assert not g.state()["over"] or len(g.state()["log"]) > 2
+
+
 def test_font_served():
     import web_app
     r = web_app.app.test_client().get("/fonts/PretendardVariable.woff2")
