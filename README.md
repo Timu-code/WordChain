@@ -124,6 +124,7 @@ python src/data_build.py
 | `src/train.py` | MaskablePPO 학습 |
 | `src/run_seeds.py` | 설정 하나를 여러 시드로 순서대로 학습(이미 끝난 시드는 건너뜀) |
 | `src/summarize.py` | 설정별 기준선 상대 승률(학습 중 마지막 평가)의 시드 평균 ± 표준편차 표 |
+| `src/side_gap.py` | 최적해 평가 표를 모아 선공·후공별 이론 상한과의 격차 정리(`results/side_gap.md`) |
 | `src/analyze.py` | 학습 곡선, 체크포인트 승률 행렬 |
 | `src/eval_minimax.py` | 학습한 정책 하나를 최적 정책(minimax)과 비교 |
 | `src/eval_minimax_batch.py` | 여러 학습 결과를 minimax로 한 번에 평가해 설정별 표 생성 |

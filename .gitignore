@@ -6,3 +6,4 @@ __pycache__/
 .pytest_cache/
 results/*.log
 data/vocab_stats.json
+results/summary.md
