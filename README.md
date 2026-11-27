@@ -76,6 +76,10 @@ python src/head2head.py str_p52_agg str_p52_used
 # 큰 어휘(5,015단어) 결과 분석: 어휘 구조, 기준선 대전, 선택 양상 (minimax 불필요)
 python src/analyze_v2.py exp3_v2_off exp3_v2_on
 
+# 한방 단어 사용률 분석(고정 한방 대 상황 한방), 최적해 평가 표의 선·후공 격차 정리
+python src/analyze_kill.py exp3_v2_on ext_daily_on ext_daily_400k
+python src/side_gap.py
+
 # 웹 대전 (사람 대 AI, 브라우저에서 http://127.0.0.1:5000 접속, 학습된 모델 필요)
 python src/web_app.py
 
@@ -125,6 +129,7 @@ python src/data_build.py
 | `src/run_seeds.py` | 설정 하나를 여러 시드로 순서대로 학습(이미 끝난 시드는 건너뜀) |
 | `src/summarize.py` | 설정별 기준선 상대 승률(학습 중 마지막 평가)의 시드 평균 ± 표준편차 표 |
 | `src/side_gap.py` | 최적해 평가 표를 모아 선공·후공별 이론 상한과의 격차 정리(`results/side_gap.md`) |
+| `src/analyze_kill.py` | 한방 단어 사용률을 고정 한방과 상황 한방으로 나눠 분석(`results/kill_analysis.md`) |
 | `src/analyze.py` | 학습 곡선, 체크포인트 승률 행렬 |
 | `src/eval_minimax.py` | 학습한 정책 하나를 최적 정책(minimax)과 비교 |
 | `src/eval_minimax_batch.py` | 여러 학습 결과를 minimax로 한 번에 평가해 설정별 표 생성 |
