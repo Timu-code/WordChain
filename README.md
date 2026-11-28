@@ -64,14 +64,15 @@ python src/analyze.py curves exp1_R exp1_B exp1_P exp1_M     # 학습 곡선 그
 | ① 상대 구성 (35단어) | `exp1_R`, `exp1_B`, `exp1_P`, `exp1_M` | `minimax_eval.md`, `h2h_exp1.md` |
 | ② 관측 설계 (35~80단어) | `exp2_<단어수>_<agg\|used>` | `minimax_eval_exp2_*.md`, `h2h_exp2_*.md` |
 | ③ 두음법칙 (5,015단어) | `exp3_v2_off`, `exp3_v2_on`, `exp3_used_on` | `exp3_analysis*.md`, `h2h_exp3_5015.md` |
-| ④ 보상 설계 (35·69단어) | `exp4_<35\|69>_<s00\|s05>` | `reward_compare_exp4.md`, `minimax_eval_exp4_*.md`, `bias_exp4_*.md` |
+| ④ 보상 설계 (35·69단어) | `exp4_<35\|69>_<s00\|s05\|s20>` | `reward_compare_exp4_l20.md`, `minimax_eval_exp4_*_l20.md`, `h2h_exp4_*_l20.md` |
 | 어휘 사다리 (158단어) | `lad_158_agg`, `lad_158_used` | `h2h_lad_158.md` |
 | 구조 확인 (33~36단어) | `str_<p52\|p68\|p84>_<agg\|used>` | `minimax_eval_structure.md` |
 | 일상어 목록 (6,981단어) | `ext_daily_on`, `ext_daily_400k` | `ext_daily_analysis.md`, `kill_analysis.md` |
-| 35단어 장기 학습 | `exp1_M_1m`, `exp2_35_used_1m` | `minimax_eval_35_1m.md` |
+| 장기 학습 (1,000,000스텝) | `exp1_M_1m`, `exp2_35_used_1m`, `exp2_69_agg_1m` | `minimax_eval_35_1m.md`, `minimax_eval_69_1m.md` |
+| 관측 압축 (5,015단어) | `exp3_v2_on`, `cmp_v2_<jamo\|topm>` | `cmp_analysis.md`, `cmp_kill.md`, `h2h_cmp_v2.md` |
 | 전체 요약 | | `baseline_summary.md`, `side_gap.md` |
 
-`agg`는 기본 관측, `used`는 단어별 사용 여부를 덧붙인 관측. `s00`은 승패 보상만, `s05`는 중간 보상(λ=0.05).
+`agg`는 기본 관측, `used`는 단어별 사용 여부를 덧붙인 관측. `s00`은 승패 보상만, `s05`·`s20`은 중간 보상(λ=0.05, 0.2). `jamo`·`topm`은 압축 관측(설정의 `obs_mode`).
 
 ## 데이터
 
