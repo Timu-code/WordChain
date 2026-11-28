@@ -1,0 +1,13 @@
+{
+  "words": "words_v2.txt",
+  "total_steps": 200000,
+  "eval_every": 25000,
+  "snapshot_every": 25000,
+  "name": "cmp_v2_topm",
+  "opponent": "selfplay",
+  "p_latest": 0.5,
+  "p_past": 0.3,
+  "dueum": true,
+  "used_obs": false,
+  "obs_mode": "topm"
+}

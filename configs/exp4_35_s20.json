@@ -1,0 +1,11 @@
+{
+  "words": "words_v1_mini.txt",
+  "total_steps": 300000,
+  "eval_every": 10000,
+  "snapshot_every": 25000,
+  "name": "exp4_35_s20",
+  "opponent": "selfplay",
+  "p_latest": 0.5,
+  "p_past": 0.3,
+  "shaping_lambda": 0.2
+}
