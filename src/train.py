@@ -23,7 +23,7 @@ from selfplay import MixedOpponent, ModelPolicy, PolicyPool
 torch.distributions.Distribution.set_default_validate_args(False)
 
 DEFAULT = dict(
-    name="ppo_v1_random", words="words_v1.txt", dueum=False, used_obs=False,
+    name="ppo_v1_random", words="words_v1.txt", dueum=False, used_obs=False, obs_mode="full",
     opponent="random",          # random | greedy | killer | selfplay
     shaping_lambda=0.0, total_steps=300_000, n_envs=8, n_steps=256,
     batch_size=256, n_epochs=10, lr=3e-4, lr_floor=3e-5, gamma=0.99, gae_lambda=0.95,
@@ -39,7 +39,7 @@ class EvalCallback(BaseCallback):
     def __init__(self, cfg, words, run_dir, pool=None):
         super().__init__()
         self.cfg, self.run_dir, self.pool = cfg, run_dir, pool
-        self.core = WordChainCore(words, dueum=cfg["dueum"], used_obs=cfg["used_obs"])
+        self.core = WordChainCore(words, dueum=cfg["dueum"], used_obs=cfg["used_obs"], obs_mode=cfg["obs_mode"])
         self.words = words
         self.next_eval = cfg["eval_every"]
         self.next_snap = cfg["snapshot_every"]
@@ -112,7 +112,7 @@ def main():
                                   p_latest=cfg["p_latest"], p_past=cfg["p_past"])
             else:
                 opp = make_baseline(cfg["opponent"], seed=cfg["seed"] * 100 + i)
-            return WordChainEnv(words, opponent=opp, dueum=cfg["dueum"], used_obs=cfg["used_obs"],
+            return WordChainEnv(words, opponent=opp, dueum=cfg["dueum"], used_obs=cfg["used_obs"], obs_mode=cfg["obs_mode"],
                                 shaping_lambda=cfg["shaping_lambda"], seed=cfg["seed"] * 100 + i)
         return _f
 

@@ -32,8 +32,8 @@ def vocab_structure(words, dueum):
                 mean_opp=float(opp.mean()), median_opp=float(np.median(opp)))
 
 
-def position_metrics(me, words, used_obs=False, dueum=False, pos_games=300, seed=1):
-    core = WordChainCore(words, dueum=dueum, used_obs=used_obs)
+def position_metrics(me, words, used_obs=False, dueum=False, pos_games=300, seed=1, obs_mode="full"):
+    core = WordChainCore(words, dueum=dueum, used_obs=used_obs, obs_mode=obs_mode)
     rng = np.random.default_rng(seed)
     n = n_kill = hit_kill = agree = 0
     chosen, best, mean = [], [], []
@@ -72,14 +72,14 @@ def analyze_run(d, games, pos_games):
         return json.load(open(cache, encoding="utf-8"))
     cfg = json.load(open(os.path.join(d, "config.json"), encoding="utf-8"))
     words = load_words(cfg["words"])
-    dueum, used = cfg.get("dueum", False), cfg.get("used_obs", False)
+    dueum, used, mode = cfg.get("dueum", False), cfg.get("used_obs", False), cfg.get("obs_mode", "full")
     me = ModelPolicy(MaskablePPO.load(os.path.join(d, "final"), device="cpu").policy, deterministic=True)
-    core = WordChainCore(words, dueum=dueum, used_obs=used)
+    core = WordChainCore(words, dueum=dueum, used_obs=used, obs_mode=mode)
     res = {}
     for nm, pol in (("random", RandomPolicy(21)), ("greedy", GreedyMin(22)), ("killer", KillerFirst(23))):
         r = play(me, pol, words, n_games=games, seed=7, core=core)
         res[nm] = dict(win=r["win_rate"], first=r["first_win_rate"], second=r["second_win_rate"], avg_len=r["avg_len"])
-    res["pos"] = position_metrics(me, words, used, dueum, pos_games)
+    res["pos"] = position_metrics(me, words, used, dueum, pos_games, obs_mode=mode)
     res["cfg"] = dict(words=cfg["words"], dueum=dueum, used_obs=used, steps=cfg["total_steps"])
     json.dump(res, open(cache, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
     return res

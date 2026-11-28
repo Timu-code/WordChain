@@ -14,7 +14,7 @@ import gymnasium as gym
 import numpy as np
 from gymnasium import spaces
 
-from rules import initial_sound_rule
+from rules import initial_sound_rule, is_hangul
 
 # 행동이 수천 개인 분포에서는 float32 확률 합의 미세한 오차가 PyTorch 검증 허용치(1e-6)를 넘어 학습·평가·웹 대전이 멈출 수 있다
 # (6,981단어, ext_daily_on 시드 1). NaN이 아니라 수치 오차이므로 검증만 끈다. 모든 스크립트가 env를 읽으므로 여기서 한 번에 적용한다.
@@ -25,6 +25,14 @@ except ImportError:
     pass
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+OBS_MODES = ("full", "jamo", "topm")   # 관측 방식: 전체 글자 / 자모 요약 / 상위 글자 + 기타 (2.4.1절 압축 비교)
+TOP_M = 64
+
+
+def _jamo(ch):
+    """한글 음절의 초성(0~18), 중성(0~20), 종성(0~27) 번호."""
+    code = ord(ch) - 0xAC00
+    return code // 588, (code % 588) // 28, code % 28
 
 
 def load_words(name):
@@ -37,8 +45,10 @@ def load_words(name):
 class WordChainCore:
     """게임 규칙. 단어 목록과 두음법칙 사용 여부로 한 번 만들고 reset으로 재사용한다."""
 
-    def __init__(self, words, dueum=False, used_obs=False):
+    def __init__(self, words, dueum=False, used_obs=False, obs_mode="full"):
+        assert obs_mode in OBS_MODES, obs_mode
         self.used_obs = used_obs
+        self.obs_mode = obs_mode
         self.words = list(words)
         self.n = len(self.words)
         self.dueum = dueum
@@ -73,7 +83,8 @@ class WordChainCore:
         self.cnt0 = np.array([len(b) for b in self.by_first], dtype=np.int64)
         self.eff0 = np.array([self.cnt0[al].sum() for al in self.allowed], dtype=np.int64)
         self.norm = math.log1p(max(1, int(self.eff0.max())))
-        self.obs_dim = 2 * self.k + 2 + (self.n if used_obs else 0)
+        self._setup_compressed()
+        self.obs_dim = self.base_dim(obs_mode) + (self.n if used_obs else 0)
         self.reset_state()
 
     # ---- 상태 ----
@@ -118,15 +129,50 @@ class WordChainCore:
         cand = np.asarray(cand)
         return self.eff[self.last[cand]] - self.self_follow[cand]
 
-    def observe(self, player):
-        obs = np.zeros(self.obs_dim, dtype=np.float32)
-        if self.req is not None:
-            obs[self.req] = 1.0
-        obs[self.k:2 * self.k] = np.log1p(np.maximum(self.eff, 0)) / self.norm
-        obs[2 * self.k] = self.n_used / self.n
-        obs[2 * self.k + 1] = 1.0 if player == 0 else 0.0
-        if self.used_obs:
-            obs[2 * self.k + 2:] = self.used
+    def _setup_compressed(self):
+        """압축 관측용 글자 묶음과 정규화 상수."""
+        chars = sorted(self.char_id, key=self.char_id.get)
+        j = np.array([_jamo(c) if is_hangul(c) else (0, 0, 0) for c in chars], dtype=np.int64).reshape(-1, 3)
+        self.cho, self.jung, self.jong = j[:, 0], j[:, 1], j[:, 2]
+        self.m = min(TOP_M, self.k)
+        order = np.argsort(-self.cnt0, kind="stable")        # 시작 단어가 많은 글자 순
+        self.slot = np.full(self.k, self.m, dtype=np.int64)
+        self.slot[order[:self.m]] = np.arange(self.m)
+        lg = lambda v: math.log1p(max(1.0, float(v)))
+        self.norm_cho = lg(np.bincount(self.cho, weights=self.eff0, minlength=19).max())
+        self.norm_jong = lg(np.bincount(self.jong, weights=self.eff0, minlength=28).max())
+        self.norm_other = lg(self.eff0[self.slot == self.m].sum())
+
+    def base_dim(self, mode):
+        return {"full": 2 * self.k, "jamo": 19 + 21 + 28 + 19 + 28, "topm": 2 * (self.m + 1)}[mode] + 2
+
+    def observe(self, player, mode=None, used=None):
+        """mode/used를 주면 그 관측 방식으로 만든다(직접 대전에서 관측 방식이 다른 모델끼리 둘 때)."""
+        mode = mode or self.obs_mode
+        used = self.used_obs if used is None else used
+        base = self.base_dim(mode)
+        obs = np.zeros(base + (self.n if used else 0), dtype=np.float32)
+        eff = np.maximum(self.eff, 0)
+        if mode == "full":
+            if self.req is not None:
+                obs[self.req] = 1.0
+            obs[self.k:2 * self.k] = np.log1p(eff) / self.norm
+        elif mode == "jamo":       # 이어야 할 글자의 초성·중성·종성 + 남은 수를 끝 글자의 초성별·종성별로 합산
+            if self.req is not None:
+                obs[self.cho[self.req]] = obs[19 + self.jung[self.req]] = obs[40 + self.jong[self.req]] = 1.0
+            obs[68:87] = np.log1p(np.bincount(self.cho, weights=eff, minlength=19)) / self.norm_cho
+            obs[87:115] = np.log1p(np.bincount(self.jong, weights=eff, minlength=28)) / self.norm_jong
+        else:                      # topm: 시작 단어가 많은 상위 M 글자는 따로, 나머지는 '기타' 하나로
+            m1 = self.m + 1
+            if self.req is not None:
+                obs[self.slot[self.req]] = 1.0
+            top = self.slot < self.m
+            obs[m1 + self.slot[top]] = np.log1p(eff[top]) / self.norm
+            obs[m1 + self.m] = math.log1p(float(eff[~top].sum())) / self.norm_other
+        obs[base - 2] = self.n_used / self.n
+        obs[base - 1] = 1.0 if player == 0 else 0.0
+        if used:
+            obs[base:] = self.used
         return obs
 
 
@@ -135,9 +181,9 @@ class WordChainEnv(gym.Env):
 
     metadata = {"render_modes": ["ansi"]}
 
-    def __init__(self, words, opponent=None, dueum=False, shaping_lambda=0.0, seed=None, used_obs=False):
+    def __init__(self, words, opponent=None, dueum=False, shaping_lambda=0.0, seed=None, used_obs=False, obs_mode="full"):
         super().__init__()
-        self.core = WordChainCore(words, dueum=dueum, used_obs=used_obs)
+        self.core = WordChainCore(words, dueum=dueum, used_obs=used_obs, obs_mode=obs_mode)
         self.opponent = opponent
         self.shaping_lambda = shaping_lambda
         self.rng = np.random.default_rng(seed)

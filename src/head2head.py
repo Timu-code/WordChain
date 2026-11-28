@@ -24,13 +24,13 @@ from selfplay import ModelPolicy
 class TruncPolicy(ModelPolicy):
     """사용 여부 벡터가 덧붙은 관측에서 앞부분(집계 관측)만 잘라 쓰는 모델."""
 
-    def __init__(self, policy, dim):
+    def __init__(self, policy, dim, mode="full", used=False):
         super().__init__(policy, deterministic=True)
-        self.dim = dim
+        self.dim, self.mode, self.used = dim, mode, used
 
     def act(self, core):
         import torch
-        obs = core.observe(core.mover)[: self.dim]
+        obs = core.observe(core.mover, mode=self.mode, used=self.used)[: self.dim]   # 모델마다 자기 관측 방식으로
         with torch.no_grad():
             a, _ = self.policy.predict(obs, action_masks=core.mask(), deterministic=True)
         return int(a)
@@ -60,7 +60,7 @@ def load_group(names):
         pols[n] = []
         for p in paths:
             model = MaskablePPO.load(p[:-4], device="cpu")
-            pols[n].append(TruncPolicy(model.policy, model.observation_space.shape[0]))
+            pols[n].append(TruncPolicy(model.policy, model.observation_space.shape[0], cfg.get("obs_mode", "full"), cfg.get("used_obs", False)))
     first = cfgs[names[0]]
     for n in names:
         assert cfgs[n]["words"] == first["words"] and cfgs[n].get("dueum", False) == first.get("dueum", False), \

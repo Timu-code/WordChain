@@ -20,8 +20,8 @@ from env import ROOT, WordChainCore, load_words
 from selfplay import ModelPolicy
 
 
-def kill_metrics(me, words, used_obs=False, dueum=False, pos_games=300, seed=1):
-    core = WordChainCore(words, dueum=dueum, used_obs=used_obs)
+def kill_metrics(me, words, used_obs=False, dueum=False, pos_games=300, seed=1, obs_mode="full"):
+    core = WordChainCore(words, dueum=dueum, used_obs=used_obs, obs_mode=obs_mode)
     static = (core.eff0[core.last] - core.self_follow) == 0          # 단어별 고정 한방 여부
     rng = np.random.default_rng(seed)
     cnt = {k: [0, 0] for k in ("static", "dynamic")}                 # [한방을 둔 상태 수, 상태 수]
@@ -80,7 +80,7 @@ def main():
                 continue
             cfg = json.load(open(os.path.join(d, "config.json"), encoding="utf-8"))
             me = ModelPolicy(MaskablePPO.load(os.path.join(d, "final"), device="cpu").policy, deterministic=True)
-            res = kill_metrics(me, load_words(cfg["words"]), cfg.get("used_obs", False), cfg.get("dueum", False), args.pos_games)
+            res = kill_metrics(me, load_words(cfg["words"]), cfg.get("used_obs", False), cfg.get("dueum", False), args.pos_games, obs_mode=cfg.get("obs_mode", "full"))
             json.dump(res, open(cache, "w", encoding="utf-8"), ensure_ascii=False, indent=2)
             rows.append(res)
             print(f"[{name} {re.search(r'seed(\d+)', d).group(0)}] 완료", flush=True)
