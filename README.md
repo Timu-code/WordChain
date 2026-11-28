@@ -51,6 +51,7 @@ python src/analyze_v2.py exp3_v2_off exp3_v2_on              # 큰 어휘 분석
 python src/analyze_kill.py exp3_v2_on ext_daily_400k         # 한방 단어 사용률
 python src/side_gap.py                                       # 선공·후공별 상한 격차
 python src/analyze.py curves exp1_R exp1_B exp1_P exp1_M     # 학습 곡선 그림
+python src/report_figures.py                                 # 보고서 그림(그림 1~5, 7~11 → results/figures/)
 ```
 
 설정은 `configs/*.json`으로 정하고 `--set key=값`으로 덮어쓸 수 있다(예: `--set seed=1 total_steps=100000`).
@@ -103,7 +104,7 @@ src/
   train.py  selfplay.py  run_seeds.py                 학습
   evaluate.py  summarize.py  eval_minimax*.py         평가
   head2head.py  reward_compare.py  run_baselines.py
-  analyze*.py  side_gap.py                            분석
+  analyze*.py  side_gap.py  report_figures.py         분석, 보고서 그림
   data_build.py  build_*_vocab.py                     데이터
   vocab_familiarity.py  build_definitions.py
   web_app.py  game_session.py                         웹 대전
