@@ -4,10 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>끝말잇기 AI 대전</title>
+<meta name="wc-mode" content="server">
 <script>try { if (localStorage.getItem("theme") === '"dark"') document.documentElement.dataset.theme = "dark"; } catch (e) {}</script>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%236a4cf0'/%3E%3Crect x='2' y='3' width='7' height='4' rx='2' fill='%23fff'/%3E%3Crect x='7' y='9' width='7' height='4' rx='2' fill='%2314b8a6'/%3E%3C/svg%3E">
 <style>
-  @font-face { font-family:"Pretendard"; src:url("/fonts/PretendardVariable.woff2") format("woff2-variations"), url("/fonts/PretendardVariable.woff2") format("woff2");
+  @font-face { font-family:"Pretendard"; src:url("fonts/PretendardVariable.woff2") format("woff2-variations"), url("fonts/PretendardVariable.woff2") format("woff2");
                font-weight:45 920; font-style:normal; font-display:swap; }
   :root {
     --bg:#f3f2f9; --surface:#ffffff; --ink:#1a1a2e; --sub:#6b6b85; --line:#e4e2f0;
@@ -240,10 +241,33 @@ function setTheme(t) {
 
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+// 실행 방식: server(Flask, src/web_app.py) 또는 static(서버 없이 브라우저 안의 Python, src/build_site.py가 바꿔 넣음)
+const STATIC = document.querySelector('meta[name="wc-mode"]').content === "static";
+// 이 탭의 게임 ID(서버가 접속자마다 게임을 따로 둔다). 새로 고침하면 새 ID가 된다.
+const GID = (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 12));
+let worker = null, workerSeq = 0;
+const pending = {};
+function workerApi(path, body) {
+  if (!worker) {
+    worker = new Worker("pyworker.js");
+    worker.onmessage = e => {
+      const m = e.data;
+      if ("progress" in m) { if (m.progress) $("turn").innerHTML = m.progress + '<span class="dots"></span>'; return; }
+      pending[m.id](m); delete pending[m.id];
+    };
+  }
+  return new Promise(res => { const id = ++workerSeq; pending[id] = res; worker.postMessage({id, path, body: body || null}); });
+}
 async function api(path, body) {
-  const r = await fetch(path, body ? {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)} : {});
-  const d = await r.json();
-  if (!r.ok) throw new Error(d.error || "서버에서 오류가 났습니다. 새 게임을 다시 시작해 주세요.");
+  let status, d;
+  if (STATIC) ({status, data: d} = await workerApi(path, body));
+  else {
+    const headers = {"X-Game-Id": GID};
+    if (body) headers["Content-Type"] = "application/json";
+    const r = await fetch(path, body ? {method:"POST", headers, body:JSON.stringify(body)} : {headers});
+    status = r.status; d = await r.json();
+  }
+  if (status !== 200) throw new Error(d.error || "서버에서 오류가 났습니다. 새 게임을 다시 시작해 주세요.");
   return d;
 }
 function store(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -414,7 +438,10 @@ async function newGame() {
 }
 
 (async () => {
-  const o = await api("/api/options");
+  if (STATIC) $("turn").innerHTML = '처음 한 번 준비하는 중(수 초~십수 초)<span class="dots"></span>';
+  let o;
+  try { o = await api("/api/options"); }
+  catch (e) { $("turn").textContent = "준비하지 못했습니다"; $("formErr").textContent = e.message; return; }
   $("preset").innerHTML = Object.entries(o.presets).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
   $("opponent").innerHTML = Object.entries(o.opponents).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
   SAVE.forEach(k => { const v = load(k); if (v !== null && v !== undefined) $(k).value = v; });

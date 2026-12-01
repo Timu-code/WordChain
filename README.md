@@ -31,6 +31,8 @@ py -m venv .venv
 .venv\Scripts\python src/web_app.py            # 웹 대전 → http://127.0.0.1:5000
 ```
 
+웹 대전은 서버 없이 브라우저에서 도는 버전으로 GitHub Pages에도 올릴 수 있다(`deploy/README.md`).
+
 ## 사용법
 
 아래 `python`은 `.venv\Scripts\python`을 뜻한다.
@@ -107,9 +109,11 @@ src/
   analyze*.py  side_gap.py  report_figures.py         분석, 보고서 그림
   data_build.py  build_*_vocab.py                     데이터
   vocab_familiarity.py  build_definitions.py
-  web_app.py  game_session.py                         웹 대전
-web/          화면(index.html), 글꼴(Pretendard, SIL OFL 1.1)
-models/       웹 대전용 학습 모델
+  web_app.py  game_session.py  web_api.py            웹 대전(서버)
+  build_site.py  export_policy.py                    웹 대전(브라우저 버전, 모델 내보내기)
+web/          화면(index.html), 브라우저 실행(pyworker.js), 글꼴(Pretendard, SIL OFL 1.1)
+models/       웹 대전용 학습 모델(final.zip)과 numpy용 파일(policy.npz)
+deploy/       웹 대전 배포 안내(GitHub Pages)
 configs/      학습 설정
 results/      결과 표와 그림
 tests/        테스트

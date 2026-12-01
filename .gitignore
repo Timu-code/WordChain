@@ -7,3 +7,4 @@ __pycache__/
 results/*.log
 data/vocab_stats.json
 results/summary.md
+_site/

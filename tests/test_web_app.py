@@ -3,6 +3,14 @@ import pytest
 from game_session import GameSession
 
 
+def client(gid="test-game-0001"):
+    """게임 ID 헤더(X-Game-Id)를 붙여 보내는 테스트 클라이언트."""
+    import web_app
+    c = web_app.app.test_client()
+    c.environ_base["HTTP_X_GAME_ID"] = gid
+    return c
+
+
 @pytest.mark.parametrize("opp", ["greedy", "random"])
 def test_full_game_baseline(opp):
     g = GameSession("v35", opp, human_first=True, seed=3)
@@ -27,8 +35,7 @@ def test_invalid_moves_and_ai_first():
 
 
 def test_seed_reported_and_validated():
-    import web_app
-    c = web_app.app.test_client()
+    c = client()
     a = c.post("/api/new", json=dict(preset="v35", opponent="random", seed="12")).get_json()
     b = c.post("/api/new", json=dict(preset="v35", opponent="random", seed="12")).get_json()
     assert a["seed"] == 12 and a["log"][0] == b["log"][0]
@@ -39,8 +46,7 @@ def test_seed_reported_and_validated():
 
 
 def test_model_opponent_and_endpoints():
-    import web_app
-    c = web_app.app.test_client()
+    c = client()
     r = c.post("/api/new", json=dict(preset="v35", opponent="ai", human_first=True, seed="2"))
     assert r.status_code == 200
     w = c.get("/api/hints").get_json()["words"][0]
@@ -60,8 +66,7 @@ def test_error_messages_for_unconnectable_and_used_words():
 
 
 def test_meanings_in_log_and_hints():
-    import web_app
-    c = web_app.app.test_client()
+    c = client()
     s = c.post("/api/new", json=dict(preset="v35", opponent="greedy", seed="3")).get_json()
     assert all(m["meaning"] for m in s["log"])          # 시작 단어와 AI의 수에 뜻풀이가 붙는다
     h = c.get("/api/hints").get_json()
@@ -98,6 +103,37 @@ def test_auto_start_never_ends_in_one_move(preset):
 
 
 def test_font_served():
-    import web_app
-    r = web_app.app.test_client().get("/fonts/PretendardVariable.woff2")
+    r = client().get("/fonts/PretendardVariable.woff2")
     assert r.status_code == 200 and r.data[:4] == b"wOF2"
+
+
+def test_games_are_separate_per_id():
+    a, b = client("player-aaaa"), client("player-bbbb")
+    sa = a.post("/api/new", json=dict(preset="v35", opponent="greedy", seed="3")).get_json()
+    sb = b.post("/api/new", json=dict(preset="v69", opponent="greedy", seed="5")).get_json()
+    assert sa["n_words"] == 35 and sb["n_words"] == 69
+    w = a.get("/api/hints").get_json()["words"][0]
+    assert a.post("/api/move", json=dict(word=w)).status_code == 200
+    assert len(b.get("/api/hints").get_json()["words"]) > 0
+    assert b.post("/api/new", json=dict(preset="v69", opponent="greedy", seed="5")).get_json()["log"] == sb["log"]
+    assert a.get("/api/hints").get_json()["total"] >= 0          # a의 게임은 b가 새 게임을 시작해도 그대로
+
+
+def test_missing_or_bad_game_id():
+    import web_app
+    c = web_app.app.test_client()
+    r = c.post("/api/new", json=dict(preset="v35", opponent="random"))
+    assert r.status_code == 400 and "게임 ID" in r.get_json()["error"]
+    assert client("bad id!").post("/api/move", json=dict(word="x")).status_code == 400
+    r = client("never-started-01").post("/api/move", json=dict(word="x"))
+    assert r.status_code == 400 and "새 게임" in r.get_json()["error"]
+
+
+def test_old_games_are_evicted(monkeypatch):
+    import web_app
+    monkeypatch.setattr(web_app, "MAX_GAMES", 2)
+    web_app.GAMES.clear()
+    for i in range(3):
+        client(f"evict-test-{i}").post("/api/new", json=dict(preset="v35", opponent="random", seed="1"))
+    assert list(web_app.GAMES) == ["evict-test-1", "evict-test-2"]
+    assert client("evict-test-0").post("/api/move", json=dict(word="x")).status_code == 400
