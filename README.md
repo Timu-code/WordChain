@@ -1,8 +1,27 @@
 # WordChain
 
-자기 대전 PPO로 학습한 한국어 끝말잇기 AI. 규칙 기반 전략과, 작은 어휘에서는 최적 전략(minimax)과 비교한다.
+[![tests](https://github.com/Timu-code/WordChain/actions/workflows/tests.yml/badge.svg)](https://github.com/Timu-code/WordChain/actions/workflows/tests.yml)
 
-## 개요
+자기 대전 PPO로 학습한 **한국어 끝말잇기 AI**. 규칙 기반 전략과 비교하고, 단어가 80개 이하인 작은 어휘에서는 **최적 전략(minimax)** 과 비교해 "이길 수 있는 판에서 필승 수를 얼마나 찾는가"까지 잰다.
+같은 게임 코드가 브라우저에서도 돌아서, 서버 없이 사람이 AI와 직접 둘 수 있다.
+
+![웹 대전 화면: 이기는 수·지는 수 판정, 단어 뜻, AI 해설](results/figures/fig6_web.png)
+
+## 주요 결과
+
+단어 35~80개 어휘, 시드 3개, 최적해(minimax) 상대 평가. 최적 상대에게는 완벽한 정책도 선·후공을 번갈아 약 50%라, 숫자는 **50%에 얼마나 가까운가**로 읽는다.
+
+| 질문 | 결과 | 파일 |
+|---|---|---|
+| ① 자기 대전이 도움이 되나? (35단어) | 무작위 상대만 15.4% → 기준선 + 자기 정책 26.8%. 자기 정책만(17.8%)은 효과가 구분되지 않는다. | `results/minimax_eval.md` |
+| ② 무엇이 부족한가? (43~80단어) | 단어별 사용 여부를 관측에 넣으면 승리 수 선택이 86~95% → 96.8~99.5%. 정보 부족이 격차의 주된 원인이다. | `results/minimax_eval_exp2_*.md` |
+| ③ 두음법칙 (5,015단어) | 켜면 한방 단어가 10.5% → 2.4%로 줄어 게임이 길고 균형 잡힌다. 규칙이 다르면 게임이 달라 승률은 직접 비교하지 않는다. | `results/exp3_analysis.md` |
+| ④ 중간 보상이 필요한가? (35·69단어) | λ=0.05는 수렴을 빠르게 하지 않았다. λ=0.2는 탐욕 쪽 편향을 만든다(69단어 탐욕 함정 선택률 21 → 34%). | `results/reward_compare_exp4_l20.md` |
+| 큰 어휘의 관측 압축 | 관측 1,330 → 117·132차원으로 줄여도 기준선 상대 성능이 같고 학습 시간이 약 18% 줄었다. | `results/cmp_analysis.md` |
+
+자세한 표와 그림은 `results/`와 `results/figures/`에 있다(그림 번호는 `src/report_figures.py` 참고).
+
+## 게임과 학습 설정
 
 | 항목 | 내용 |
 |---|---|
@@ -15,6 +34,8 @@
 **비교 상대:** Random(무작위), Greedy-Min(상대에게 남는 단어가 가장 적은 수), Killer-First(한방 단어 우선), Minimax(최적, 80단어 이하에서만).
 
 **평가:** 기준선 상대 승률(보조 지표), 최적해 상대 승률과 승리 수 선택 비율(80단어 이하의 주 지표), 모델끼리 직접 대전.
+
+**웹 대전:** 사람이 단어를 두면 AI가 응답하고, 매 수마다 "그 수 뒤 상대에게 남는 선택지"와(작은 어휘는) 이기는 수/지는 수 판정을 보여 준다.
 
 ## 시작하기
 
@@ -53,8 +74,10 @@ python src/analyze_v2.py exp3_v2_off exp3_v2_on              # 큰 어휘 분석
 python src/analyze_kill.py exp3_v2_on ext_daily_400k         # 한방 단어 사용률
 python src/side_gap.py                                       # 선공·후공별 상한 격차
 python src/analyze.py curves exp1_R exp1_B exp1_P exp1_M     # 학습 곡선 그림
-python src/report_figures.py                                 # 보고서 그림(그림 1~5, 7~11 → results/figures/)
+python src/report_figures.py                                 # 발표 자료 그림(그림 1~5, 7~11 → results/figures/)
 ```
+
+커밋마다 GitHub Actions(Windows, Python 3.12)가 테스트와 브라우저 버전 사이트 만들기를 자동으로 돌린다(학습 없이).
 
 설정은 `configs/*.json`으로 정하고 `--set key=값`으로 덮어쓸 수 있다(예: `--set seed=1 total_steps=100000`).
 
@@ -101,12 +124,13 @@ python src/build_definitions.py            # 뜻풀이
 ## 구성
 
 ```
+.github/     자동 테스트(tests.yml), 웹 배포(pages.yml)
 src/
   env.py  rules.py  baselines.py  minimax.py          게임, 두음법칙, 기준선, 최적해
   train.py  selfplay.py  run_seeds.py                 학습
   evaluate.py  summarize.py  eval_minimax*.py         평가
   head2head.py  reward_compare.py  run_baselines.py
-  analyze*.py  side_gap.py  report_figures.py         분석, 보고서 그림
+  analyze*.py  side_gap.py  report_figures.py         분석, 발표 자료 그림
   data_build.py  build_*_vocab.py                     데이터
   vocab_familiarity.py  build_definitions.py
   web_app.py  game_session.py  web_api.py            웹 대전(서버)
