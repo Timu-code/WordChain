@@ -10,9 +10,13 @@
 import math
 import os
 
-import gymnasium as gym
 import numpy as np
-from gymnasium import spaces
+
+try:
+    import gymnasium as gym
+    from gymnasium import spaces
+except ImportError:   # 브라우저(Pyodide) 웹 대전은 WordChainCore만 쓰므로 학습용 환경 클래스 없이 동작한다
+    gym = spaces = None
 
 from rules import initial_sound_rule, is_hangul
 
@@ -132,7 +136,8 @@ class WordChainCore:
     def _setup_compressed(self):
         """압축 관측용 글자 묶음과 정규화 상수."""
         chars = sorted(self.char_id, key=self.char_id.get)
-        j = np.array([_jamo(c) if is_hangul(c) else (0, 0, 0) for c in chars], dtype=np.int64).reshape(-1, 3)
+        # intp: 브라우저(Pyodide, 32비트) numpy의 bincount는 int64 배열을 받지 않는다. 일반 PC에서는 int64와 같다.
+        j = np.array([_jamo(c) if is_hangul(c) else (0, 0, 0) for c in chars], dtype=np.intp).reshape(-1, 3)
         self.cho, self.jung, self.jong = j[:, 0], j[:, 1], j[:, 2]
         self.m = min(TOP_M, self.k)
         order = np.argsort(-self.cnt0, kind="stable")        # 시작 단어가 많은 글자 순
@@ -176,7 +181,7 @@ class WordChainCore:
         return obs
 
 
-class WordChainEnv(gym.Env):
+class WordChainEnv(gym.Env if gym else object):
     """에이전트 1명 vs 환경 안의 상대 정책. 보상은 승 +1 / 패 -1 (+ 선택적 중간 보상)."""
 
     metadata = {"render_modes": ["ansi"]}

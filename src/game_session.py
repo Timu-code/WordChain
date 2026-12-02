@@ -40,19 +40,57 @@ def meaning(word):
     return _DEFS.get(word)
 
 
-def _load_model(run, seed=0):
-    """MaskablePPO 모델을 한 번만 읽는다. (정책, 관측 차원, used_obs 설정)을 돌려준다."""
-    key = (run, seed)
+def _model_dir(run, seed):
+    d = os.path.join(ROOT, "models", run, f"seed{seed}")   # 저장소에 올린 모델 우선
+    return d if os.path.exists(os.path.join(d, "config.json")) else os.path.join(ROOT, "runs", run, f"seed{seed}")
+
+
+def _load_model(run, seed=0, backend=None):
+    """모델을 한 번만 읽는다. (정책, 관측 차원, used_obs 설정)을 돌려준다.
+    policy.npz(src/export_policy.py로 만듦)가 있으면 numpy로 계산해 torch가 필요 없다(배포 서버).
+    backend="torch"면 학습 때의 모델 파일(final.zip)을 torch로 쓴다(비교 테스트용)."""
+    d = _model_dir(run, seed)
+    backend = backend or ("numpy" if os.path.exists(os.path.join(d, "policy.npz")) else "torch")
+    key = (run, seed, backend)
     if key not in _MODELS:
-        import json
-        from sb3_contrib import MaskablePPO
-        d = os.path.join(ROOT, "models", run, f"seed{seed}")   # 저장소에 올린 모델 우선
-        if not os.path.exists(os.path.join(d, "final.zip")):
-            d = os.path.join(ROOT, "runs", run, f"seed{seed}")
         cfg = json.load(open(os.path.join(d, "config.json"), encoding="utf-8"))
-        model = MaskablePPO.load(os.path.join(d, "final"), device="cpu")
-        _MODELS[key] = (model.policy, model.observation_space.shape[0], cfg.get("used_obs", False))
+        if backend == "numpy":
+            pol = NumpyPolicy(os.path.join(d, "policy.npz"))
+        else:
+            from sb3_contrib import MaskablePPO
+            pol = TorchPolicy(MaskablePPO.load(os.path.join(d, "final"), device="cpu").policy)
+        _MODELS[key] = (pol, pol.dim, cfg.get("used_obs", False))
     return _MODELS[key]
+
+
+class NumpyPolicy:
+    """내보낸 정책 신경망(policy.npz)을 numpy로 계산한다. 결정적: 마스크된 로짓의 최댓값(학습 라이브러리의 deterministic 선택과 같음)."""
+
+    def __init__(self, path):
+        z = np.load(path)
+        n = int(z["n_layers"])
+        self.layers = [(z[f"W{i}"], z[f"b{i}"]) for i in range(n)]
+        self.act_fn = np.tanh if str(z["act"]) == "Tanh" else (lambda x: np.maximum(x, 0))
+        self.dim = self.layers[0][0].shape[0]
+
+    def best(self, obs, mask):
+        x = obs.astype(np.float32)
+        for i, (W, b) in enumerate(self.layers):
+            x = x @ W + b
+            if i < len(self.layers) - 1:
+                x = self.act_fn(x)
+        return int(np.argmax(np.where(mask, x, -np.inf)))
+
+
+class TorchPolicy:
+    def __init__(self, policy):
+        self.policy, self.dim = policy, policy.observation_space.shape[0]
+
+    def best(self, obs, mask):
+        import torch
+        with torch.no_grad():
+            a, _ = self.policy.predict(obs, action_masks=mask, deterministic=True)
+        return int(a)
 
 
 class ModelAct:
@@ -62,11 +100,7 @@ class ModelAct:
         self.policy, self.dim = policy, dim
 
     def act(self, core):
-        import torch
-        obs = core.observe(core.mover)[: self.dim]
-        with torch.no_grad():
-            a, _ = self.policy.predict(obs, action_masks=core.mask(), deterministic=True)
-        return int(a)
+        return self.policy.best(core.observe(core.mover)[: self.dim], core.mask())
 
 
 class GameSession:
