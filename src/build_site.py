@@ -43,7 +43,7 @@ def build(out):
     json.dump(dict(common=common, presets=presets), open(os.path.join(out, "py", "manifest.json"), "w", encoding="utf-8"),
               ensure_ascii=False, indent=1)
     size = sum(os.path.getsize(os.path.join(d, f)) for d, _, fs in os.walk(out) for f in fs)
-    print(f"{os.path.relpath(out)}: 파일 {sum(len(fs) for _, _, fs in os.walk(out))}개, {size / 2**20:.1f}MB")
+    print(f"{out}: 파일 {sum(len(fs) for _, _, fs in os.walk(out))}개, {size / 2**20:.1f}MB")
 
 
 if __name__ == "__main__":
