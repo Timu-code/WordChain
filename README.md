@@ -5,7 +5,7 @@
 자기 대전(self-play) PPO로 학습한 **한국어 끝말잇기 AI**.
 규칙 기반 전략과 비교하고, 단어가 80개 이하인 작은 어휘에서는 **최적 전략(minimax)** 과 비교해 "이길 수 있는 판에서 필승 수를 얼마나 찾는가"까지 잰다.
 
-같은 게임 코드가 브라우저에서도 돌아, 서버 없이 사람이 AI와 직접 둘 수 있다.
+**직접 둬 보기:** 터미널에서 `python src/play_cli.py`(아래 [터미널에서 AI와 두기](#터미널에서-ai와-두기)), 또는 [웹 페이지](https://timu-code.github.io/WordChain/)에서 바로.
 
 ![웹 대전 화면: 이기는 수·지는 수 판정, 단어 뜻, AI 해설](results/figures/fig6_web.png)
 
@@ -35,12 +35,75 @@ py -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 
 .venv\Scripts\python -m pytest tests -q        # 설치 확인
-.venv\Scripts\python src/web_app.py            # 웹 대전 → http://127.0.0.1:5000
+.venv\Scripts\python src/play_cli.py           # AI와 한 판
 ```
 
-학습한 모델이 `models/`에 들어 있어서 별도 학습 없이 웹 대전을 바로 실행할 수 있다.
-서버 없이 브라우저에서 도는 버전은 GitHub Pages에 올릴 수 있다(`deploy/README.md`).
-커밋마다 GitHub Actions가 테스트와 브라우저 버전 사이트 만들기를 자동으로 돌린다(학습은 하지 않는다).
+학습한 모델이 `models/`에 들어 있어서 별도 학습 없이 바로 둘 수 있다. 커밋마다 GitHub Actions가 테스트를 자동으로 돌린다.
+
+## 터미널에서 AI와 두기
+
+```
+python src/play_cli.py                                 # 일상어 6,981단어, 상대 AI, 내가 먼저
+python src/play_cli.py --words v35 --second            # 35단어, AI가 먼저
+python src/play_cli.py --opponent greedy --seed 7      # 규칙 기반 상대, 같은 시드로 같은 판 다시
+```
+
+단어를 입력하면 AI가 응답한다. 입력은 다음과 같다.
+
+| 입력 | 동작 |
+|---|---|
+| 단어 | 그 단어를 낸다 |
+| `?` | 이을 수 있는 단어를 본다 |
+| `?황` | 그 글자로 시작하는 단어만 본다 |
+| `q` | 그만둔다 |
+
+```
+══════════════════════════════════════════════════════
+                     끝 말 잇 기
+      AI와 대결  |  단어 6,981개  |  시드 204987
+══════════════════════════════════════════════════════
+      ?  이을 수 있는 단어 보기     q  그만두기
+
+  시작  채광
+      뜻  아름다운 색깔의 빛.
+
+─── 1턴 ──────────────────────────────────────────────
+  이을 글자  광
+
+  나  광산
+      뜻  광물을 캐내는 곳. 캐내는 광물에 따라
+          금산(金山), 은산(銀山), 동산(銅山),...
+  AI  산악
+      뜻  높고 험준하게 솟은 산들.
+
+─── 2턴 ──────────────────────────────────────────────
+  이을 글자  악
+
+  나  악마
+      뜻  질이 좋지 않은 말.
+  AI  마을        한방 단어!
+      뜻  주로 시골에서, 여러 집이 모여 사는 곳.
+
+══════════════════════════════════════════════════════
+                       패 배 !
+              내가 이을 단어가 없습니다.
+
+             마지막 단어  마을  |  총 4수
+               다시 두기  --seed 204987
+```
+
+단어마다 뜻풀이를 보여 주고, 상대가 이을 수 없게 만든 **한방 단어**는 표시한다. 작은 어휘(35·69단어)에서는 최적 전략으로 **이기는 수인지 지는 수인지**도 알려 준다. `--stats`를 켜면 수마다 **그 수를 둔 뒤 상대에게 남은 선택지 수**도 보여 준다. 이을 수 없는 단어나 목록에 없는 단어를 내면 이유를 알려 주고 다시 입력받는다. 끝나면 승리/패배와 같은 판을 다시 두는 시드를 알려 준다. 색은 터미널일 때 자동으로 켜지고 `--no-color`로 끌 수 있다.
+
+| 옵션 | 값 | 설명 |
+|---|---|---|
+| `--words` | `daily`(기본), `v2`, `v69`, `v35` | 단어 목록: 일상어 6,981 / 5,015 / 69 / 35단어. 69·35단어는 연구용이라 낯선 단어가 많다. |
+| `--opponent` | `ai`(기본), `greedy`, `killer`, `random` | 학습한 AI, 탐욕형, 한방 우선형, 무작위 |
+| `--second` | | AI가 먼저 둔다 |
+| `--start` | 단어 | 시작 단어를 지정한다(기본은 자동) |
+| `--seed` | 정수 | 같은 시드면 같은 판을 다시 둘 수 있다 |
+| `--delay` | 초(기본 2.0) | AI가 "생각 중..." 뒤에 단어를 한 글자씩 쓰는 연출 시간. 0이면 바로 둔다 |
+| `--stats` | | 수마다 상대에게 남은 선택지 수를 보여 준다 |
+| `--no-color` | | 색을 쓰지 않는다 |
 
 ## 게임과 학습
 
@@ -117,15 +180,13 @@ python src/build_definitions.py            # 뜻풀이
 src/        게임·규칙·기준선·최적해(env, rules, baselines, minimax), 학습(train, selfplay),
             평가·분석(evaluate, eval_minimax*, head2head, analyze*, report_figures),
             데이터(data_build, vocab_familiarity, build_definitions),
-            웹 대전(web_app, game_session, web_api, build_site, export_policy)
-web/        웹 대전 화면(index.html), 브라우저 실행(pyworker.js), 글꼴(Pretendard, SIL OFL 1.1)
-models/     웹 대전용 학습 모델(final.zip)과 numpy용 파일(policy.npz)
+            대전(play_cli, game_session)
+models/     대전용 학습 모델
 configs/    학습 설정
 data/       단어 목록
 results/    결과 표와 그림
 tests/      테스트
-deploy/     웹 대전 배포 안내(GitHub Pages)
-.github/    자동 테스트(tests.yml), 웹 배포(pages.yml)
+web/        웹 대전 화면(위 웹 페이지)
 runs/       학습 결과(저장소에 올리지 않음)
 ```
 
