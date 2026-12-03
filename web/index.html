@@ -163,7 +163,7 @@
       <div class="form">
         <label>단어 목록<select id="preset"></select></label>
         <label>상대<select id="opponent"></select></label>
-        <label>먼저 두는 쪽<select id="first"><option value="1">내가 먼저</option><option value="0">AI가 먼저</option></select></label>
+        <label>먼저 두는 쪽<select id="first"><option value="1">내가 먼저</option><option value="0">상대가 먼저</option></select></label>
         <label>시작 단어<input type="text" id="startWord" placeholder="비우면 자동" autocomplete="off"></label>
         <label>시드<input type="text" id="seed" placeholder="비우면 자동" inputmode="numeric" maxlength="9" autocomplete="off"></label>
         <button class="btn ghost wide" id="newBtn">새 게임 시작</button>
@@ -184,7 +184,7 @@
   <div class="versus">
     <div class="player me" id="cardMe"><div class="avatar">나</div><div><b>나</b><span id="meCount">0단어</span></div></div>
     <div class="vs"><span id="turn" aria-live="polite">새 게임을 시작하세요</span><small id="count"></small></div>
-    <div class="player ai" id="cardAi"><div class="avatar">AI</div><div><b id="aiName">AI</b><span id="aiCount">0단어</span></div></div>
+    <div class="player ai" id="cardAi"><div class="avatar" id="aiAvatar">AI</div><div><b id="aiName">AI</b><span id="aiCount">0단어</span></div></div>
   </div>
 
   <div class="layout">
@@ -218,8 +218,8 @@
       </div>
 
       <div class="card panel why">
-        <h2>AI가 이 단어를 고른 이유</h2>
-        <div id="why"><div class="empty">AI가 단어를 두면 이유를 알려 드립니다.</div></div>
+        <h2><span class="opp">AI</span>가 이 단어를 고른 이유</h2>
+        <div id="why"><div class="empty">상대가 단어를 두면 이유를 알려 드립니다.</div></div>
       </div>
 
     </aside>
@@ -328,8 +328,10 @@ function explain(m) {
     <p class="sub">둘 수 있는 단어 ${m.n_cand}개 중에서 골랐습니다.</p>`;
 }
 
+function oppName() { return $("opponent").value === "ai" ? "AI" : "상대"; }
+
 function setTurn(kind) {
-  $("turn").innerHTML = {me:"내 차례", ai:'AI가 생각하는 중<span class="dots"></span>', end:"게임 종료", idle:"새 게임을 시작하세요"}[kind];
+  $("turn").innerHTML = {me:"내 차례", ai:oppName() + '가 생각하는 중<span class="dots"></span>', end:"게임 종료", idle:"새 게임을 시작하세요"}[kind];
   $("cardMe").classList.toggle("active", kind === "me");
   $("cardAi").classList.toggle("active", kind === "ai");
 }
@@ -353,8 +355,8 @@ function finish(s) {
     $("play").classList.add("hidden");
     const won = s.winner === "human";
     $("resultBox").innerHTML = `<div class="result"><div class="medal ${won ? "win" : "lose"}">${won ? "승" : "패"}</div>
-      <div><strong>${won ? "당신이 이겼습니다" : "AI가 이겼습니다"}</strong>
-      <span class="msg-sub">${won ? "AI가 이을 수 있는 단어가 더 없습니다." : "당신이 이을 수 있는 단어가 더 없습니다."}</span>
+      <div><strong>${won ? "당신이 이겼습니다" : oppName() + "가 이겼습니다"}</strong>
+      <span class="msg-sub">${won ? oppName() + "가 이을 수 있는 단어가 더 없습니다." : "당신이 이을 수 있는 단어가 더 없습니다."}</span>
       <button class="btn" style="padding:9px 20px" id="againBtn">같은 설정으로 다시 하기</button></div></div>`;
     $("againBtn").onclick = newGame;
     $("sug").innerHTML = ""; $("hintInfo").textContent = ""; $("wordInput").value = "";
@@ -419,12 +421,14 @@ async function newGame() {
   $("count").textContent = "";
   SAVE.forEach(k => store(k, $(k).value));
   $("aiName").textContent = $("opponent").value === "ai" ? "AI" : $("opponent").selectedOptions[0].text.split(" (")[0];
+  $("aiAvatar").textContent = oppName();
+  document.querySelectorAll(".opp").forEach(e => e.textContent = oppName());
   try {
     const s = await api("/api/new", {preset:$("preset").value, opponent:$("opponent").value,
       human_first:$("first").value === "1", start_word:$("startWord").value, seed:$("seed").value});
     shown = 0; over = false; seq++;
     $("resultBox").innerHTML = "";
-    $("why").innerHTML = '<div class="empty">AI가 단어를 두면 이유를 알려 드립니다.</div>';
+    $("why").innerHTML = '<div class="empty">상대가 단어를 두면 이유를 알려 드립니다.</div>';
     $("settings").open = false;
     $("curSettings").textContent = `${$("preset").selectedOptions[0].text}, 시드 ${s.seed}`;
     $("rules").textContent = s.verdict ? "이 단어 목록은 최적해(minimax)로 이기는 수와 지는 수를 판정해 표시합니다. 연구용이라 낯선 단어가 많습니다." : "";
