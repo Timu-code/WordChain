@@ -3,7 +3,7 @@
 
 접속자(브라우저 탭)마다 게임을 따로 둔다. 페이지가 처음 열릴 때 만든 게임 ID를 요청 헤더 X-Game-Id로 보낸다
 (배포 화면이 iframe 안에 열리면 쿠키가 막힐 수 있어 쿠키를 쓰지 않는다). 오래 쓰지 않은 게임은 지운다.
-서버 없이 브라우저에서 돌리는 버전: src/build_site.py, deploy/README.md
+서버 없이 브라우저에서 돌리는 버전: src/build_site.py
 """
 import argparse
 import os

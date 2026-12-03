@@ -1,4 +1,4 @@
-# 서버 없이 브라우저에서 도는 웹 대전을 GitHub Pages에 올린다(deploy/README.md).
+# 서버 없이 브라우저에서 도는 웹 대전을 GitHub Pages에 올린다(배포 방법은 프로젝트 문서 웹_배포_안내.md).
 # main에 푸시하면 자동으로 다시 올린다. Actions 탭에서 직접 실행할 수도 있다.
 name: Pages
 
