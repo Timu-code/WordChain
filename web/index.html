@@ -13,7 +13,7 @@
   /* 교실 칠판: 게임판만 짙은 초록 칠판, 나머지는 조용한 종이색. 나는 하늘색, 상대는 분홍색 분필. */
   :root {
     --bg:#e9ede6; --paper:#fbfbf6; --ink:#1b2823; --sub:#5c6c64; --line:#d3dacf;
-    --me:#1d5fc4; --ai:#c63762; --mark:#ffd84d; --bad:#c42f1c; --win:#1f8a5b;
+    --me:#1d5fc4; --ai:#c63762; --mark:#ffd84d; --bad:#c42f1c; --win:#15744a;
     --board:#1e3a32; --board-hi:#294b41; --chalk:#f3f0e4; --chalk-dim:rgba(243,240,228,.62);
     --chalk-me:#9ad0ff; --chalk-ai:#ffa8be; --chalk-bad:#ff8f7e;
     --font:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
@@ -77,6 +77,7 @@
   .layout { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(300px,.65fr); grid-template-rows:minmax(600px, auto); gap:16px; align-items:stretch; }
   aside { display:flex; flex-direction:column; gap:16px; min-width:0; }
   aside .flow { flex:1; display:flex; flex-direction:column; }
+  aside .flow #flow { flex:1; min-height:0; display:flex; flex-direction:column; }
   @media (max-width:900px) { .layout { grid-template-columns:1fr; grid-template-rows:none; } }
 
   /* 칠판 */
@@ -85,7 +86,7 @@
 
   .versus { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:12px; padding:20px 24px 12px; }
   .player { display:flex; align-items:center; gap:10px; padding-bottom:6px; border-bottom:3px solid transparent; transition:border-color .2s; }
-  .player.ai { flex-direction:row-reverse; text-align:right; }
+  .player.me { flex-direction:row-reverse; text-align:right; }
   .avatar { width:40px; height:40px; border-radius:9px; display:grid; place-items:center; font-weight:800; font-size:15px; color:#10201a; flex:none; }
   .player.me .avatar { background:var(--chalk-me); } .player.ai .avatar { background:var(--chalk-ai); }
   .player b { display:block; font-size:16px; line-height:1.2; }
@@ -109,7 +110,7 @@
   .start-pill { align-self:center; font-size:13px; color:var(--chalk-dim); border:1px dashed var(--chalk-dim); border-radius:6px; padding:2px 14px; cursor:help; }
   .start-pill b { color:var(--chalk); font-size:15px; margin-left:6px; }
   .msg { max-width:86%; display:flex; flex-direction:column; gap:4px; cursor:help; }
-  .msg.me { align-self:flex-start; align-items:flex-start; } .msg.ai { align-self:flex-end; align-items:flex-end; }
+  .msg.me { align-self:flex-end; align-items:flex-end; } .msg.ai { align-self:flex-start; align-items:flex-start; }
   .word { display:flex; gap:5px; }
   /* 글자 타일: 이어받은 글자(첫 글자)는 노란 얇은 테두리, 이을 글자(끝)는 노란 밑줄 */
   .tile { width:46px; height:50px; display:grid; place-items:center; font-size:26px; font-weight:800; border-radius:8px; color:#10201a; }
@@ -124,7 +125,7 @@
   .msg.row-new .tile { animation:typein .2s ease-out backwards; }
   .msg.me.row-new .word { animation:send .22s ease-out; }
   @keyframes typein { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
-  @keyframes send { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
+  @keyframes send { from { opacity:0; transform:translateX(14px); } to { opacity:1; transform:none; } }
 
   /* 입력: 칠판 아래 분필 받침 */
   .composer:has(#resultBox:empty):has(#play.hidden) { display:none; }
@@ -162,7 +163,7 @@
   .why p { margin:6px 0 0; font-size:15px; }
   .empty { color:var(--sub); font-size:14px; }
 
-  .flow .bars { flex:1; min-height:110px; display:flex; align-items:stretch; gap:5px; overflow-x:auto; }
+  .flow .bars { flex:1; min-height:110px; max-height:340px; display:flex; align-items:stretch; gap:5px; overflow-x:auto; }
   .flow .col { flex:1 0 22px; max-width:32px; display:flex; flex-direction:column; align-items:center; font-size:12px; color:var(--sub); gap:3px; }
   .flow .track { flex:1; width:100%; display:flex; align-items:flex-end; }
   .flow .bar { width:100%; border-radius:4px 4px 1px 1px; min-height:3px; }
@@ -178,8 +179,8 @@
 
   @media (max-width:560px) {
     .gh { width:44px; height:44px; }
-    .versus { grid-template-columns:1fr 1fr; padding:16px 16px 8px; } .vs { display:none; }
-    .player.ai { flex-direction:row; text-align:left; }
+    .versus { grid-template-columns:1fr 1fr; padding:16px 16px 8px; row-gap:6px; } .vs { grid-column:1 / -1; grid-row:2; display:flex; justify-content:center; gap:8px; min-width:0; } .vs small { display:inline; }
+
     .msg { max-width:96%; } .tile { width:40px; height:44px; font-size:22px; }
     .chain, .composer { padding-left:16px; padding-right:16px; }
   }
@@ -225,9 +226,9 @@
   <div class="layout">
     <section class="board stage">
   <div class="versus">
-    <div class="player me" id="cardMe"><div class="avatar">나</div><div><b>나</b><span id="meCount">0단어</span></div></div>
-    <div class="vs"><span id="turn" aria-live="polite">새 게임을 시작하세요</span><small id="count"></small></div>
     <div class="player ai" id="cardAi"><div class="avatar" id="aiAvatar">AI</div><div><b id="aiName">AI</b><span id="aiCount">0단어</span></div></div>
+    <div class="vs"><span id="turn" aria-live="polite">새 게임을 시작하세요</span><small id="count"></small></div>
+    <div class="player me" id="cardMe"><div class="avatar">나</div><div><b>나</b><span id="meCount">0단어</span></div></div>
   </div>
   <div class="keyline"><span class="mini in">사</span> 앞 단어에서 이어받은 글자 <span class="mini out">과</span> 다음에 이을 글자</div>
 
