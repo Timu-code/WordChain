@@ -5,145 +5,175 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>끝말잇기 AI 대전</title>
 <meta name="wc-mode" content="server">
-<script>try { if (localStorage.getItem("theme") === '"dark"') document.documentElement.dataset.theme = "dark"; } catch (e) {}</script>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%236a4cf0'/%3E%3Crect x='2' y='3' width='7' height='4' rx='2' fill='%23fff'/%3E%3Crect x='7' y='9' width='7' height='4' rx='2' fill='%2314b8a6'/%3E%3C/svg%3E">
+<script>try { var t = localStorage.getItem("theme"); if (t === '"dark"' || (t === null && matchMedia("(prefers-color-scheme: dark)").matches)) document.documentElement.dataset.theme = "dark"; } catch (e) {}</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%231e3a32'/%3E%3Crect x='2' y='4' width='6' height='8' rx='1.5' fill='%239ad0ff'/%3E%3Crect x='8' y='4' width='6' height='8' rx='1.5' fill='%23ffd84d'/%3E%3C/svg%3E">
 <style>
   @font-face { font-family:"Pretendard"; src:url("fonts/PretendardVariable.woff2") format("woff2-variations"), url("fonts/PretendardVariable.woff2") format("woff2");
                font-weight:45 920; font-style:normal; font-display:swap; }
+  /* 교실 칠판: 게임판만 짙은 초록 칠판, 나머지는 조용한 종이색. 나는 하늘색, 상대는 분홍색 분필. */
   :root {
-    --bg:#f3f2f9; --surface:#ffffff; --ink:#1a1a2e; --sub:#6b6b85; --line:#e4e2f0;
-    --me:#6a4cf0; --me-soft:#efecfe; --ai:#0f9d8f; --ai-soft:#e3f6f3; --mark:#ffe066; --bad:#d7344f;
-    --shadow:0 1px 2px rgba(26,26,46,.05), 0 8px 24px rgba(26,26,46,.06);
+    --bg:#e9ede6; --paper:#fbfbf6; --ink:#1b2823; --sub:#5c6c64; --line:#d3dacf;
+    --me:#1d5fc4; --ai:#c63762; --mark:#ffd84d; --bad:#c42f1c; --win:#1f8a5b;
+    --board:#1e3a32; --board-hi:#294b41; --chalk:#f3f0e4; --chalk-dim:rgba(243,240,228,.62);
+    --chalk-me:#9ad0ff; --chalk-ai:#ffa8be; --chalk-bad:#ff8f7e;
     --font:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",sans-serif;
   }
   :root[data-theme="dark"] {
-    --bg:#11111b; --surface:#1b1b2b; --ink:#ececf6; --sub:#9c9cb8; --line:#2c2c44;
-    --me:#9b86ff; --me-soft:#2a2350; --ai:#3fd6c5; --ai-soft:#12332f; --mark:rgba(255,214,64,.42); --bad:#ff6b83; --shadow:none; color-scheme:dark;
+    --bg:#0e1411; --paper:#171f1b; --ink:#e7eee8; --sub:#94a59b; --line:#27342d;
+    --me:#86bdff; --ai:#ff93ae; --win:#4fd49a; --bad:#ff8f7e;
+    --board:#10261f; --board-hi:#183428; color-scheme:dark;
   }
   * { box-sizing:border-box; }
   [hidden], .hidden { display:none !important; }
-  body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--font); line-height:1.55; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-family:var(--font); line-height:1.55; word-break:keep-all; overflow-wrap:break-word; }
   button, input, select { font:inherit; color:inherit; }
-  :focus-visible { outline:3px solid var(--me); outline-offset:2px; }
+  :focus-visible { outline:3px solid var(--mark); outline-offset:2px; }
 
-  .wrap { max-width:1120px; margin:0 auto; padding:18px 18px 48px; }
-  header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:16px; }
-  .logo { margin:0; font-size:20px; font-weight:800; letter-spacing:-.02em; display:flex; align-items:center; gap:10px; }
-  .logo i { width:26px; height:26px; border-radius:8px; background:var(--me); position:relative; display:block; }
-  .logo i::before, .logo i::after { content:""; position:absolute; height:6px; border-radius:3px; }
-  .logo i::before { left:4px; top:6px; width:13px; background:#fff; }
-  .logo i::after { right:4px; bottom:6px; width:13px; background:#7ff0e0; }
-  .theme { display:flex; background:var(--surface); border:1px solid var(--line); border-radius:999px; padding:3px; }
-  .theme button { padding:4px 13px; font-size:13px; font-weight:700; border:0; border-radius:999px; background:transparent; color:var(--sub); cursor:pointer; }
-  .theme button[aria-pressed="true"] { background:var(--ink); color:var(--surface); }
+  .wrap { max-width:1120px; margin:0 auto; padding:20px 18px 48px; }
+  header { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:14px; }
+  .logo { margin:0; font-size:22px; font-weight:800; letter-spacing:-.02em; display:flex; align-items:center; gap:10px; }
+  .logo i { display:flex; flex:none; }
+  .logo i::before, .logo i::after { content:""; width:15px; height:22px; border-radius:5px; }
+  .logo i::before { background:var(--chalk-me); margin-right:-4px; }
+  .logo i::after { background:var(--mark); }
+  .brand .tag { margin:2px 0 0 36px; font-size:13px; color:var(--sub); }
+  .tools { display:flex; align-items:center; gap:10px; }
+  .gh { display:grid; place-items:center; width:34px; height:34px; border:1px solid var(--line); border-radius:8px; background:var(--paper); color:var(--ink); }
+  .gh:hover { border-color:var(--ink); } .gh svg { width:20px; height:20px; fill:currentColor; }
+  .theme { display:flex; border:1px solid var(--line); border-radius:8px; padding:2px; background:var(--paper); }
+  .theme button { padding:4px 12px; font-size:13px; font-weight:700; border:0; border-radius:6px; background:transparent; color:var(--sub); cursor:pointer; }
+  .theme button[aria-pressed="true"] { background:var(--ink); color:var(--paper); }
 
-  /* 나 대 AI */
-  .versus { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:14px; margin-bottom:16px; }
-  .player { display:flex; align-items:center; gap:12px; padding:12px 16px; background:var(--surface); border:2px solid transparent; border-radius:16px; box-shadow:var(--shadow); transition:border-color .2s, transform .2s; }
+  .card { background:var(--paper); border:1px solid var(--line); border-radius:10px; }
+  .panel { padding:16px 18px; }
+  .panel h2 { font-size:15px; margin:0 0 8px; color:var(--sub); font-weight:700; }
+
+  /* 게임 설정 */
+  details.settings { margin-bottom:14px; }
+  details.settings summary { cursor:pointer; font-weight:700; font-size:15px; }
+  details.settings summary small { margin-left:8px; font-weight:400; color:var(--sub); }
+  .form { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(0,1.2fr) minmax(0,1.1fr) minmax(0,1fr) minmax(0,.9fr) auto; gap:10px 12px; margin-top:12px; align-items:end; }
+  .form label { display:flex; flex-direction:column; gap:3px; font-size:12px; font-weight:600; color:var(--sub); min-width:0; }
+  .form select, .form input { width:100%; min-width:0; padding:8px 10px; font-size:15px; background:var(--bg); border:2px solid transparent; border-radius:8px; }
+  .form select:focus-visible, .form input:focus-visible { border-color:var(--me); outline:none; }
+  .form .wide { align-self:end; white-space:nowrap; padding:10px 22px; }
+  .btn { padding:0 22px; font-weight:800; color:#1b2823; background:var(--mark); border:0; border-radius:8px; cursor:pointer; }
+  .btn:hover { filter:brightness(1.06); } .btn:disabled { opacity:.4; cursor:not-allowed; }
+  .btn.ghost { color:var(--ink); background:transparent; border:2px solid var(--line); padding:9px 18px; }
+  .btn.ghost:hover { border-color:var(--ink); filter:none; }
+  .err { min-height:20px; margin-top:6px; font-size:13px; color:var(--bad); }
+  .help { margin:8px 0 2px; padding-left:18px; font-size:12.5px; color:var(--sub); line-height:1.6; }
+  .help li + li { margin-top:2px; }
+  .sub { color:var(--sub); font-size:13px; }
+  #rules { margin-top:6px; }
+  .helpbox { margin-top:12px; font-size:13px; color:var(--sub); }
+  .helpbox summary { cursor:pointer; font-weight:600; }
+  @media (max-width:1000px) { .form { grid-template-columns:repeat(2, minmax(0,1fr)); } .form .wide { grid-column:1 / -1; } }
+  @media (max-width:560px) { .form { grid-template-columns:minmax(0,1fr); } }
+
+  /* 본문: 칠판과 오른쪽 패널의 높이를 같게 맞춘다 (칠판은 패널 높이에 맞춰 늘어나고, 단어가 길어지면 안에서 스크롤) */
+  .layout { display:grid; grid-template-columns:minmax(0,1.35fr) minmax(300px,.65fr); grid-template-rows:minmax(600px, auto); gap:16px; align-items:stretch; }
+  aside { display:flex; flex-direction:column; gap:16px; min-width:0; }
+  aside .flow { flex:1; display:flex; flex-direction:column; }
+  @media (max-width:900px) { .layout { grid-template-columns:1fr; grid-template-rows:none; } }
+
+  /* 칠판 */
+  .board { background:var(--board); border:0; border-radius:12px; color:var(--chalk); display:flex; flex-direction:column; overflow:hidden; contain:size; box-shadow:inset 0 0 0 6px var(--board-hi); }
+  @media (max-width:900px) { .board { contain:none; } .chain { height:clamp(280px, 46vh, 420px); flex:none !important; } }
+
+  .versus { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:12px; padding:20px 24px 12px; }
+  .player { display:flex; align-items:center; gap:10px; padding-bottom:6px; border-bottom:3px solid transparent; transition:border-color .2s; }
   .player.ai { flex-direction:row-reverse; text-align:right; }
-  .avatar { width:44px; height:44px; border-radius:50%; display:grid; place-items:center; font-weight:800; color:#fff; flex:none; }
-  .player.me .avatar { background:var(--me); } .player.ai .avatar { background:var(--ai); color:#06211e; }
-  .player b { display:block; font-size:17px; line-height:1.2; }
-  .player span { font-size:13px; color:var(--sub); }
-  .player.active { transform:translateY(-2px); }
-  .player.me.active { border-color:var(--me); } .player.ai.active { border-color:var(--ai); }
-  .vs { font-weight:800; color:var(--sub); font-size:14px; text-align:center; min-width:96px; }
+  .avatar { width:40px; height:40px; border-radius:9px; display:grid; place-items:center; font-weight:800; font-size:15px; color:#10201a; flex:none; }
+  .player.me .avatar { background:var(--chalk-me); } .player.ai .avatar { background:var(--chalk-ai); }
+  .player b { display:block; font-size:16px; line-height:1.2; }
+  .player span { font-size:13px; color:var(--chalk-dim); }
+  .player.me.active { border-color:var(--chalk-me); } .player.ai.active { border-color:var(--chalk-ai); }
+  .vs { font-weight:800; color:var(--chalk-dim); font-size:14px; text-align:center; min-width:104px; }
   .vs small { display:block; font-weight:500; font-size:12px; }
   .dots::after { content:""; display:inline-block; width:1.2em; text-align:left; animation:dots 1s steps(4,end) infinite; }
   @keyframes dots { 0%{content:""} 25%{content:"."} 50%{content:".."} 75%{content:"..."} }
 
-  .layout { display:grid; grid-template-columns:minmax(0,1.3fr) minmax(300px,.7fr); gap:18px; align-items:start; }
-  @media (max-width:900px) { .layout { grid-template-columns:1fr; } .vs { min-width:70px; } }
-  .card { background:var(--surface); border-radius:16px; box-shadow:var(--shadow); }
-
-  /* 대화 */
-  .stage { display:flex; flex-direction:column; overflow:hidden; }
-  .chain { padding:18px 18px 8px; height:clamp(260px, 38vh, 480px); overflow-y:auto; display:flex; flex-direction:column; gap:10px; }
-  .chain-empty { margin:auto; color:var(--sub); text-align:center; }
-  .start-pill { align-self:center; font-size:13px; color:var(--sub); background:var(--bg); border-radius:999px; padding:3px 14px; }
-  .start-pill b { color:var(--ink); font-size:15px; margin-left:4px; }
-  .msg { max-width:82%; display:flex; flex-direction:column; gap:3px; }
+  .chain { flex:1 1 0; min-height:0; padding:8px 24px; overflow-y:auto; display:flex; flex-direction:column; gap:12px; }
+  .chain-empty { margin:auto; color:var(--chalk-dim); text-align:center; }
+  .chain-empty { display:flex; flex-direction:column; align-items:center; gap:14px; }
+  .chain-empty .rule { margin:0; font-size:18px; font-weight:700; color:var(--chalk); line-height:1.6; }
+  .chain-empty small { display:block; font-size:13px; line-height:2.1; }
+  .btn.cta { padding:12px 40px; font-size:18px; }
+  .mini { display:inline-grid; place-items:center; width:22px; height:24px; margin-right:3px; border-radius:5px; background:var(--chalk-me); color:#10201a; font-weight:800; font-size:13px; vertical-align:middle; }
+  .mini.in { box-shadow:inset 0 0 0 2px var(--mark); } .mini.out { box-shadow:inset 0 -3px 0 var(--mark); }
+  .start-pill { align-self:center; font-size:13px; color:var(--chalk-dim); border:1px dashed var(--chalk-dim); border-radius:6px; padding:2px 14px; cursor:help; }
+  .start-pill b { color:var(--chalk); font-size:15px; margin-left:6px; }
+  .msg { max-width:86%; display:flex; flex-direction:column; gap:4px; cursor:help; }
   .msg.me { align-self:flex-end; align-items:flex-end; } .msg.ai { align-self:flex-start; align-items:flex-start; }
-  .bubble { font-size:26px; font-weight:800; letter-spacing:.02em; padding:8px 18px; border-radius:20px; }
-  .msg.me .bubble { background:var(--me-soft); color:var(--ink); border-bottom-right-radius:6px; }
-  .msg.ai .bubble { background:var(--ai-soft); color:var(--ink); border-bottom-left-radius:6px; }
-  .bubble .ch { display:inline-block; }
-  .bubble .ch.link { background:linear-gradient(transparent 52%, var(--mark) 52%); border-radius:2px; padding:0 1px; }
-  .meta { font-size:13px; color:var(--sub); padding:0 6px; }
-  .meta b { color:var(--ink); }
-  .badge { margin-left:6px; padding:1px 8px; border-radius:999px; font-size:11px; font-weight:700; color:#fff; background:var(--sub); }
-  .badge.kill { background:var(--bad); } .badge.win { background:var(--ai); } .badge.lose { background:var(--sub); }
-  :root[data-theme="dark"] .badge { color:#10101a; }
-  .msg.row-new .ch { animation:typein .2s ease-out backwards; }
-  .msg.me.row-new .bubble { animation:send .22s ease-out; }
-  @keyframes typein { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:none; } }
+  .word { display:flex; gap:5px; }
+  /* 글자 타일: 이어받은 글자(첫 글자)는 노란 얇은 테두리, 이을 글자(끝)는 노란 밑줄 */
+  .tile { width:46px; height:50px; display:grid; place-items:center; font-size:26px; font-weight:800; border-radius:8px; color:#10201a; }
+  .msg.me .tile { background:var(--chalk-me); } .msg.ai .tile { background:var(--chalk-ai); }
+  .tile.in { box-shadow:inset 0 0 0 2px var(--mark); }
+  .tile.out { box-shadow:inset 0 -4px 0 var(--mark); }
+  .meta { font-size:13px; color:var(--chalk-dim); padding:0 2px; display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+  .meta b { color:var(--chalk); }
+  .badge { padding:0 8px; border-radius:5px; font-size:11.5px; font-weight:700; border:1.5px solid currentColor; }
+  .badge.kill { color:var(--chalk-bad); font-weight:900; font-size:12.5px; letter-spacing:.04em; transform:rotate(-4deg); display:inline-block; border-width:2px; }
+  .badge.win { color:#7ee2b0; } .badge.lose { color:var(--chalk-dim); }
+  .msg.row-new .tile { animation:typein .2s ease-out backwards; }
+  .msg.me.row-new .word { animation:send .22s ease-out; }
+  @keyframes typein { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
   @keyframes send { from { opacity:0; transform:translateX(14px); } to { opacity:1; transform:none; } }
 
-  /* 입력 */
-  .composer { border-top:1px solid var(--line); padding:12px 18px 16px; }
-  .need { display:flex; align-items:center; gap:8px; font-size:14px; color:var(--sub); margin-bottom:8px; }
-  .need .ch { font-size:20px; font-weight:800; color:var(--ink); background:linear-gradient(transparent 52%, var(--mark) 52%); padding:0 5px; border-radius:2px; }
+  /* 입력: 칠판 아래 분필 받침 */
+  .composer:has(#resultBox:empty):has(#play.hidden) { display:none; }
+  .composer { padding:12px 24px 18px; border-top:2px solid var(--board-hi); }
+  .need { display:flex; align-items:center; gap:8px; font-size:14px; color:var(--chalk-dim); margin-bottom:8px; }
+  .need .ch { font-size:22px; font-weight:800; color:var(--chalk); border-bottom:3px solid var(--mark); padding:0 6px; line-height:1.2; }
   .field { display:flex; gap:8px; }
-  #wordInput { flex:1; min-width:0; padding:11px 16px; font-size:20px; background:var(--bg); border:2px solid transparent; border-radius:14px; }
-  #wordInput:focus-visible { border-color:var(--me); outline:none; background:var(--surface); }
-  .btn { padding:0 22px; font-weight:800; color:#fff; background:var(--me); border:0; border-radius:14px; cursor:pointer; }
-  :root[data-theme="dark"] .btn { color:#12102a; }
-  .btn:hover { filter:brightness(1.08); } .btn:disabled { opacity:.4; cursor:not-allowed; }
-  .btn.ghost { color:var(--ink); background:transparent; border:2px solid var(--line); padding:9px 18px; border-radius:12px; }
-  :root[data-theme="dark"] .btn.ghost { color:var(--ink); }
-  .err { min-height:20px; margin-top:6px; font-size:13px; color:var(--bad); }
+  #wordInput { flex:1; min-width:0; padding:10px 14px; font-size:20px; background:rgba(243,240,228,.08); color:var(--chalk); border:2px solid transparent; border-bottom-color:var(--chalk-dim); border-radius:8px; }
+  #wordInput::placeholder { color:var(--chalk-dim); }
+  #wordInput:focus-visible { border-color:var(--mark); outline:none; background:rgba(243,240,228,.12); }
+  .board .err { color:var(--chalk-bad); }
   .shake { animation:shake .28s; } @keyframes shake { 25%,75%{transform:translateX(-5px)} 50%{transform:translateX(5px)} }
-  .hint-head { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--sub); }
+  .hint-head { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--chalk-dim); }
   .hint-head label { display:flex; align-items:center; gap:6px; }
-  .hint-head select { font-size:12px; padding:3px 6px; background:var(--bg); border:2px solid transparent; border-radius:8px; }
+  .hint-head select { font-size:12px; padding:3px 6px; background:rgba(243,240,228,.1); color:var(--chalk); border:2px solid transparent; border-radius:6px; }
+  .hint-head select option { color:#1b2823; }
   .sug { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; max-height:92px; overflow-y:auto; }
-  .sug button { padding:3px 11px; font-size:14px; background:var(--bg); border:0; border-radius:999px; cursor:pointer; }
-  .sug button:hover, .sug button.sel { background:var(--me); color:#fff; }
-  :root[data-theme="dark"] .sug button:hover, :root[data-theme="dark"] .sug button.sel { color:#12102a; }
-  .sug .more { align-self:center; font-size:12px; color:var(--sub); }
+  .sug button { padding:6px 12px; font-size:15px; background:rgba(243,240,228,.1); color:var(--chalk); border:0; border-radius:6px; cursor:pointer; }
+  .sug button:hover, .sug button.sel { background:var(--mark); color:#10201a; }
+  .sug .more { align-self:center; font-size:12px; color:var(--chalk-dim); }
 
   .result { display:flex; align-items:center; gap:16px; padding:6px 0 2px; }
-  .medal { flex:none; width:64px; height:64px; border-radius:50%; display:grid; place-items:center; font-size:30px; font-weight:900; color:#fff; animation:pop .4s cubic-bezier(.2,1.6,.4,1); }
-  .medal.win { background:var(--me); } .medal.lose { background:var(--ai); color:#06211e; }
+  .medal { flex:none; width:60px; height:60px; border-radius:12px; display:grid; place-items:center; font-size:28px; font-weight:900; color:#10201a; animation:pop .4s cubic-bezier(.2,1.6,.4,1); }
+  .medal.win { background:var(--chalk-me); } .medal.lose { background:var(--chalk-ai); }
   @keyframes pop { from { transform:scale(.3); opacity:0; } to { transform:none; opacity:1; } }
   .result strong { display:block; font-size:21px; line-height:1.3; }
-  .result .msg-sub { font-size:14px; color:var(--sub); display:block; margin-bottom:8px; }
+  .result .msg-sub { font-size:14px; color:var(--chalk-dim); display:block; margin-bottom:8px; }
 
-  /* 오른쪽 */
-  aside { display:flex; flex-direction:column; gap:16px; position:sticky; top:16px; }
-  @media (max-width:900px) { aside { position:static; } }
-  .panel { padding:16px 18px; }
-  .panel h2 { font-size:14px; margin:0 0 8px; color:var(--sub); font-weight:700; }
+  /* 오른쪽 패널 */
   .mean .mlabel { font-size:12px; color:var(--sub); margin-bottom:2px; }
   .mean .mword { font-size:24px; font-weight:800; line-height:1.3; }
   .mean .mtext { margin-top:4px; font-size:15px; line-height:1.65; min-height:3.3em; }
   .mean .src { margin-top:8px; font-size:11.5px; color:var(--sub); }
-  .msg, .start-pill { cursor:help; }
-  .why .word { font-size:30px; font-weight:800; line-height:1.25; }
+  .why .word { font-size:28px; font-weight:800; line-height:1.25; display:block; }
   .why p { margin:6px 0 0; font-size:15px; }
-  .sub { color:var(--sub); font-size:13px; }
   .empty { color:var(--sub); font-size:14px; }
-  details.settings summary { cursor:pointer; font-weight:700; font-size:15px; }
-  details.settings summary small { margin-left:8px; font-weight:400; color:var(--sub); }
-  details.settings { margin-bottom:16px; }
-  .form { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(0,1.2fr) minmax(0,1.1fr) minmax(0,1fr) minmax(0,.9fr) auto; gap:10px 12px; margin-top:12px; align-items:end; }
-  .form label { display:flex; flex-direction:column; gap:3px; font-size:12px; font-weight:600; color:var(--sub); min-width:0; }
-  .form select, .form input { width:100%; min-width:0; padding:8px 10px; font-size:15px; background:var(--bg); border:2px solid transparent; border-radius:10px; }
-  .form select:focus-visible, .form input:focus-visible { border-color:var(--me); outline:none; }
-  .form .wide { align-self:end; white-space:nowrap; padding:10px 22px; }
-  .help { margin:8px 0 2px; padding-left:18px; font-size:12.5px; color:var(--sub); line-height:1.6; }
-  .help li + li { margin-top:2px; }
-  #rules { margin-top:6px; }
-  @media (max-width:1000px) { .form { grid-template-columns:repeat(2, minmax(0,1fr)); } .form .wide { grid-column:1 / -1; } }
-  @media (max-width:560px) { .form { grid-template-columns:minmax(0,1fr); } }
-  .helpbox { margin-top:12px; font-size:13px; color:var(--sub); }
-  .helpbox summary { cursor:pointer; font-weight:600; }
+
+  .flow .bars { flex:1; min-height:110px; display:flex; align-items:stretch; gap:5px; overflow-x:auto; }
+  .flow .col { flex:1 0 16px; max-width:28px; display:flex; flex-direction:column; align-items:center; font-size:10px; color:var(--sub); gap:3px; }
+  .flow .track { flex:1; width:100%; display:flex; align-items:flex-end; }
+  .flow .bar { width:100%; border-radius:4px 4px 1px 1px; min-height:3px; }
+  .flow .col.me .bar { background:var(--me); } .flow .col.ai .bar { background:var(--ai); }
+  .flow .col.kill .bar { background:var(--bad); }
+  .flow .col b { color:var(--ink); font-size:11px; }
+  .flow .dot { width:7px; height:7px; border-radius:50%; background:transparent; }
+  .flow .dot.win { background:var(--win); } .flow .dot.lose { background:var(--sub); }
+  .flow .cap { margin-top:8px; font-size:12px; color:var(--sub); line-height:1.5; }
 
   @media (max-width:560px) {
-    .versus { grid-template-columns:1fr 1fr; } .vs { display:none; }
-    .player { padding:10px 12px; } .player.ai { flex-direction:row; text-align:left; }
-    .msg { max-width:94%; } .bubble { font-size:22px; padding:6px 14px; }
-    .chain { height:clamp(280px, 46vh, 420px); }
+    .versus { grid-template-columns:1fr 1fr; padding:16px 16px 8px; } .vs { display:none; }
+    .player.ai { flex-direction:row; text-align:left; }
+    .msg { max-width:96%; } .tile { width:40px; height:44px; font-size:22px; }
+    .chain, .composer { padding-left:16px; padding-right:16px; }
   }
   @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } .dots::after { content:"..."; } }
 </style>
@@ -151,22 +181,25 @@
 <body>
 <div class="wrap">
   <header>
-    <h1 class="logo"><i></i>끝말잇기 AI 대전</h1>
+    <div class="brand"><h1 class="logo"><i aria-hidden="true"></i>끝말잇기 AI 대전</h1><p class="tag">자기 대전으로 학습한 AI와 직접 두어 보세요.</p></div>
+    <div class="tools">
+    <a class="gh" href="https://github.com/Timu-code/WordChain" target="_blank" rel="noopener" aria-label="GitHub 저장소 (새 탭에서 열기)" title="GitHub 저장소"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg></a>
     <div class="theme" role="group" aria-label="화면 모드">
       <button id="themeLight" aria-pressed="true">라이트</button>
       <button id="themeDark" aria-pressed="false">다크</button>
     </div>
+    </div>
   </header>
 
-    <details class="card panel settings" id="settings" open>
-      <summary>게임 설정<small id="curSettings"></small></summary>
+    <details class="card panel settings" id="settings">
+      <summary>게임 설정 <small id="curSettings">상대, 단어 목록, 먼저 두는 쪽을 바꿀 수 있습니다</small></summary>
       <div class="form">
         <label>단어 목록<select id="preset"></select></label>
         <label>상대<select id="opponent"></select></label>
         <label>먼저 두는 쪽<select id="first"><option value="1">내가 먼저</option><option value="0">상대가 먼저</option></select></label>
         <label>시작 단어<input type="text" id="startWord" placeholder="비우면 자동" autocomplete="off"></label>
         <label>시드<input type="text" id="seed" placeholder="비우면 자동" inputmode="numeric" maxlength="9" autocomplete="off"></label>
-        <button class="btn ghost wide" id="newBtn">새 게임 시작</button>
+        <button class="btn ghost wide" id="newBtn" disabled>새 게임 시작</button>
       </div>
       <div class="err" id="formErr" role="alert"></div>
       <details class="helpbox"><summary>시드와 시작 단어, 상대 설명</summary>
@@ -181,15 +214,20 @@
       <div class="sub" id="rules"></div>
     </details>
 
+  <div class="layout">
+    <section class="board stage">
   <div class="versus">
     <div class="player me" id="cardMe"><div class="avatar">나</div><div><b>나</b><span id="meCount">0단어</span></div></div>
     <div class="vs"><span id="turn" aria-live="polite">새 게임을 시작하세요</span><small id="count"></small></div>
     <div class="player ai" id="cardAi"><div class="avatar" id="aiAvatar">AI</div><div><b id="aiName">AI</b><span id="aiCount">0단어</span></div></div>
   </div>
 
-  <div class="layout">
-    <section class="card stage">
-      <div class="chain" id="chain"><div class="chain-empty">새 게임을 시작하면 단어가 여기에 이어집니다.<br>더 이을 단어가 없는 쪽이 집니다.</div></div>
+
+      <div class="chain" id="chain" role="log" aria-live="polite"><div class="chain-empty">
+        <p class="rule">번갈아 단어를 잇고,<br>이을 단어가 없는 쪽이 집니다.</p>
+        <button class="btn cta" id="ctaBtn" disabled>준비하는 중...</button>
+        <small><span class="mini in">사</span><span class="mini">과</span> 노란 테두리는 앞 단어에서 이어받은 글자<br><span class="mini">일</span><span class="mini out">기</span> 노란 밑줄은 다음 단어가 시작할 글자</small>
+      </div></div>
       <div class="composer">
         <div id="resultBox"></div>
         <div id="play" class="hidden">
@@ -201,7 +239,7 @@
           <div class="err" id="err" role="alert"></div>
           <div class="hint-head">
             <span id="hintInfo"></span>
-            <label>단어 도움 <select id="helpMode" aria-label="단어 도움"><option value="none">없음</option><option value="auto">자동완성</option><option value="all">전체 후보</option></select></label>
+            <label>단어 도움 <select id="helpMode" aria-label="단어 도움"><option value="none">없음</option><option value="all">후보 보기</option></select></label>
           </div>
           <div class="sug" id="sug"></div>
         </div>
@@ -213,8 +251,13 @@
         <h2>단어 뜻</h2>
         <div class="mlabel" id="meanLabel"></div>
         <div class="mword" id="meanWord"></div>
-        <div class="mtext" id="meanText"><span class="empty">단어가 놓이면 뜻이 여기에 표시됩니다. 말풍선에 마우스를 올려도 볼 수 있습니다.</span></div>
+        <div class="mtext" id="meanText"><span class="empty">단어가 놓이면 뜻이 여기에 표시됩니다. 놓인 단어에 마우스를 올리거나 누르면 그 단어의 뜻을 볼 수 있습니다.</span></div>
         <div class="src">뜻풀이 출처: 국립국어원 우리말샘 (CC BY-SA 2.0 KR)</div>
+      </div>
+
+      <div class="card panel flow">
+        <h2>상대 선택지 변화</h2>
+        <div id="flow"><div class="empty">수를 둘 때마다 상대에게 남은 선택지 수가 막대로 쌓입니다.</div></div>
       </div>
 
       <div class="card panel why">
@@ -230,7 +273,7 @@
 const $ = id => document.getElementById(id);
 const SAVE = ["preset", "opponent", "first", "startWord", "seed"];
 const meanings = {};
-let latestWord = "", busy = false, shown = 0, over = false, hintIdx = -1, hintWords = [], seq = 0, requiredText = "";
+let lastSeed = "", latestWord = "", busy = false, shown = 0, over = false, hintIdx = -1, hintWords = [], seq = 0, requiredText = "", requiredList = [];
 
 function setTheme(t) {
   if (t === "dark") document.documentElement.dataset.theme = "dark"; else delete document.documentElement.dataset.theme;
@@ -275,7 +318,7 @@ function load(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e)
 
 function badge(m) {
   let s = "";
-  if (m.kill) s += '<span class="badge kill">한방 단어</span>';
+  if (m.kill) s += '<span class="badge kill">한방!</span>';
   if (m.win === true) s += '<span class="badge win">이기는 수</span>';
   if (m.win === false) s += '<span class="badge lose">지는 수</span>';
   return s;
@@ -295,11 +338,11 @@ function rowHtml(m, i, isNew) {
   if (m.by === "start") return `<div class="start-pill" data-w="${m.word}">시작 단어<b>${m.word}</b></div>`;
   const cls = m.by === "human" ? "me" : "ai";
   const letters = chars.map((c, k) => {
-    const link = k === 0 || k === chars.length - 1;
+    const kind = k === chars.length - 1 ? " out" : k === 0 ? " in" : "";
     const delay = isNew && m.by === "ai" && !reduced ? ` style="animation-delay:${k * 140}ms"` : "";
-    return `<span class="ch${link ? " link" : ""}"${delay}>${c}</span>`;
+    return `<span class="tile${kind}"${delay}>${c}</span>`;
   }).join("");
-  return `<div class="msg ${cls}${isNew ? " row-new" : ""}" data-w="${m.word}"><div class="bubble">${letters}</div>
+  return `<div class="msg ${cls}${isNew ? " row-new" : ""}" data-w="${m.word}"><div class="word" aria-label="${m.word}">${letters}</div>
     <div class="meta">상대 선택지 <b>${m.opp_after}개</b>${badge(m)}</div></div>`;
 }
 
@@ -311,10 +354,25 @@ function view(s, n) {
   $("meCount").textContent = `${shownLog.filter(m => m.by === "human").length}단어`;
   $("aiCount").textContent = `${shownLog.filter(m => m.by === "ai").length}단어`;
   $("count").textContent = n > 1 ? `${n - 1}수째` : "";
+  $("flow").innerHTML = flowHtml(shownLog);
+  const bars = $("flow").querySelector(".bars"); if (bars) bars.scrollLeft = bars.scrollWidth;
   const lastAi = [...shownLog].reverse().find(m => m.by === "ai");
   if (lastAi) $("why").innerHTML = explain(lastAi);
   latestWord = shownLog[shownLog.length - 1].word;
   showMeaning(latestWord, n > 1 ? "방금 놓인 단어" : "시작 단어");
+}
+
+function flowHtml(log) {
+  const mv = log.filter(m => m.by !== "start");
+  if (!mv.length) return '<div class="empty">수를 둘 때마다 상대에게 남은 선택지 수가 막대로 쌓입니다.</div>';
+  const mx = Math.max(...mv.map(m => m.opp_after), 1);
+  const cols = mv.map(m => {
+    const h = m.opp_after ? Math.max(5, Math.round(100 * m.opp_after / mx)) : 3;
+    const mark = m.win === true ? "win" : m.win === false ? "lose" : "";
+    return `<div class="col ${m.by === "human" ? "me" : "ai"}${m.kill ? " kill" : ""}" title="${m.word}: 상대 선택지 ${m.opp_after}개"><b>${m.opp_after}</b><div class="track"><div class="bar" style="height:${h}%"></div></div><i class="dot ${mark}"></i></div>`;
+  }).join("");
+  const judge = mv.some(m => m.win !== null && m.win !== undefined) ? " 초록 점은 이기는 수, 회색 점은 지는 수입니다." : "";
+  return `<div class="bars">${cols}</div><div class="cap">막대는 그 수를 둔 뒤 상대에게 남은 선택지 수입니다. 0이 되면 끝납니다.${judge}</div>`;
 }
 
 function explain(m) {
@@ -356,15 +414,15 @@ function finish(s) {
     const won = s.winner === "human";
     $("resultBox").innerHTML = `<div class="result"><div class="medal ${won ? "win" : "lose"}">${won ? "승" : "패"}</div>
       <div><strong>${won ? "당신이 이겼습니다" : oppName() + "가 이겼습니다"}</strong>
-      <span class="msg-sub">${won ? oppName() + "가 이을 수 있는 단어가 더 없습니다." : "당신이 이을 수 있는 단어가 더 없습니다."}</span>
+      <span class="msg-sub">${won ? oppName() + "가 이을 수 있는 단어가 더 없습니다." : "당신이 이을 수 있는 단어가 더 없습니다."} 마지막 단어 ${s.log[s.log.length - 1].word}, 총 ${s.log.length - 1}수, 시드 ${lastSeed}</span>
       <button class="btn" style="padding:9px 20px" id="againBtn">같은 설정으로 다시 하기</button></div></div>`;
-    $("againBtn").onclick = newGame;
+    $("againBtn").onclick = newGame; $("againBtn").focus();
     $("sug").innerHTML = ""; $("hintInfo").textContent = ""; $("wordInput").value = "";
   } else {
     setTurn("me");
     $("resultBox").innerHTML = "";
     $("play").classList.remove("hidden");
-    requiredText = s.required.map(c => `'${c}'`).join(" 또는 ");
+    requiredList = s.required; requiredText = s.required.map(c => `'${c}'`).join(" 또는 ");
     $("need").innerHTML = `이어야 할 글자` + s.required.map(c => `<span class="ch">${c}</span>`).join("");
     $("wordInput").disabled = $("sendBtn").disabled = false;
     $("wordInput").value = ""; $("wordInput").focus();
@@ -376,20 +434,15 @@ async function loadHints() {
   if (over) return;
   const mode = $("helpMode").value, q = $("wordInput").value.trim();
   hintWords = []; hintIdx = -1;
-  if (mode === "none") { $("sug").innerHTML = ""; $("hintInfo").textContent = ""; return; }
-  if (mode === "auto" && [...q].length < 2) {
-    $("sug").innerHTML = "";
-    $("hintInfo").textContent = "두 글자 이상 입력하면 자동완성이 나타납니다.";
-    return;
-  }
+  if (mode === "none") { $("sug").innerHTML = ""; $("hintInfo").textContent = "막히면 오른쪽 '단어 도움'에서 '후보 보기'를 켜 보세요."; return; }
   const d = await api("/api/hints?q=" + encodeURIComponent(q));
-  const words = mode === "auto" ? d.words.slice(0, 8) : d.words;
+  const words = d.words;
   hintWords = words;
   Object.assign(meanings, Object.fromEntries(Object.entries(d.meanings || {}).filter(([, v]) => v)));
   $("hintInfo").textContent = !d.total ? `'${q}'(으)로 시작하는 단어가 없습니다. ${requiredText}(으)로 시작해야 합니다.`
-    : mode === "all" ? (q ? `'${q}'(으)로 시작하는 단어 ${d.total}개` : `지금 이을 수 있는 단어 ${d.total}개`) : "자동완성";
+    : (q ? `'${q}'(으)로 시작하는 단어 ${d.total}개` : `지금 이을 수 있는 단어 ${d.total}개`);
   $("sug").innerHTML = words.map((w, i) => `<button data-i="${i}">${w}</button>`).join("") +
-    (mode === "all" && d.total > words.length ? `<span class="more">외 ${d.total - words.length}개. 더 입력하면 좁혀집니다.</span>` : "");
+    (d.total > words.length ? `<span class="more">외 ${d.total - words.length}개. 더 입력하면 좁혀집니다.</span>` : "");
   $("sug").querySelectorAll("button").forEach(b => {
     b.onclick = () => { $("wordInput").value = b.textContent; send(); };
     b.onmouseenter = b.onfocus = () => showMeaning(b.textContent, "후보 단어 미리보기");
@@ -406,6 +459,7 @@ async function send() {
   if (busy || over) return;
   const word = $("wordInput").value.trim();
   if (!word) { showErr("단어를 입력해 주세요."); return; }
+  if (requiredList.length && !requiredList.some(c => word.startsWith(c))) { showErr(`${requiredText}(으)로 시작하는 단어를 입력해 주세요.`); return; }
   busy = true; $("err").textContent = "";
   try { await reveal(await api("/api/move", {word})); }
   catch (e) { showErr(e.message); }
@@ -426,9 +480,10 @@ async function newGame() {
   try {
     const s = await api("/api/new", {preset:$("preset").value, opponent:$("opponent").value,
       human_first:$("first").value === "1", start_word:$("startWord").value, seed:$("seed").value});
-    shown = 0; over = false; seq++;
+    shown = 0; over = false; seq++; lastSeed = s.seed;
     $("resultBox").innerHTML = "";
     $("why").innerHTML = '<div class="empty">상대가 단어를 두면 이유를 알려 드립니다.</div>';
+    $("flow").innerHTML = flowHtml([]);
     $("settings").open = false;
     $("curSettings").textContent = `${$("preset").selectedOptions[0].text}, 시드 ${s.seed}`;
     $("rules").textContent = s.verdict ? "이 단어 목록은 최적해(minimax)로 이기는 수와 지는 수를 판정해 표시합니다. 연구용이라 낯선 단어가 많습니다." : "";
@@ -450,11 +505,13 @@ async function newGame() {
   $("opponent").innerHTML = Object.entries(o.opponents).map(([k, v]) => `<option value="${k}">${v}</option>`).join("");
   SAVE.forEach(k => { const v = load(k); if (v !== null && v !== undefined) $(k).value = v; });
   $("newBtn").onclick = newGame; $("sendBtn").onclick = send;
+  $("newBtn").disabled = false;
+  if ($("ctaBtn")) { $("ctaBtn").textContent = "게임 시작"; $("ctaBtn").disabled = false; $("ctaBtn").onclick = newGame; $("ctaBtn").focus(); }
   $("themeLight").onclick = () => setTheme("light"); $("themeDark").onclick = () => setTheme("dark");
-  setTheme(load("theme") === "dark" ? "dark" : "light");
+  setTheme(load("theme") ? (load("theme") === "dark" ? "dark" : "light") : (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
   $("seed").addEventListener("input", () => { $("seed").value = $("seed").value.replace(/\D/g, ""); });
   ["startWord", "seed"].forEach(id => $(id).addEventListener("keydown", e => { if (e.key === "Enter") newGame(); }));
-  const hm = load("help"); if (hm) $("helpMode").value = hm; else $("helpMode").value = "none";
+  const hm = load("help"); $("helpMode").value = hm === "all" || hm === "auto" ? "all" : "none";
   $("helpMode").onchange = () => { store("help", $("helpMode").value); loadHints(); $("wordInput").focus(); };
   const pick = e => { const el = e.target.closest("[data-w]"); if (el) showMeaning(el.dataset.w, "사슬의 단어"); };
   $("chain").addEventListener("mouseover", pick); $("chain").addEventListener("click", pick);
