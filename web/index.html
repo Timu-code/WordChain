@@ -50,7 +50,7 @@
 
   /* 게임 설정 */
   details.settings { margin-bottom:14px; }
-  details.settings summary { cursor:pointer; font-weight:700; font-size:15px; }
+  details.settings summary { cursor:pointer; font-weight:700; font-size:15px; min-height:44px; display:flex; align-items:center; flex-wrap:wrap; }
   details.settings summary small { margin-left:8px; font-weight:400; color:var(--sub); }
   .form { display:grid; grid-template-columns:minmax(0,1.7fr) minmax(0,1.2fr) minmax(0,1.1fr) minmax(0,1fr) minmax(0,.9fr) auto; gap:10px 12px; margin-top:12px; align-items:end; }
   .form label { display:flex; flex-direction:column; gap:3px; font-size:12px; font-weight:600; color:var(--sub); min-width:0; }
@@ -62,12 +62,14 @@
   .btn.ghost { color:var(--ink); background:transparent; border:2px solid var(--line); padding:9px 18px; }
   .btn.ghost:hover { border-color:var(--ink); filter:none; }
   .err { min-height:20px; margin-top:6px; font-size:13px; color:var(--bad); }
-  .help { margin:8px 0 2px; padding-left:18px; font-size:12.5px; color:var(--sub); line-height:1.6; }
+  .help { margin:8px 0 2px; padding-left:18px; font-size:13px; color:var(--sub); line-height:1.6; }
   .help li + li { margin-top:2px; }
   .sub { color:var(--sub); font-size:13px; }
   #rules { margin-top:6px; }
   .helpbox { margin-top:12px; font-size:13px; color:var(--sub); }
-  .helpbox summary { cursor:pointer; font-weight:600; }
+  details.settings summary::before, .helpbox summary::before { content:"▸"; display:inline-block; margin-right:8px; transition:transform .15s; }
+  details[open] > summary::before { transform:rotate(90deg); }
+  .helpbox summary { cursor:pointer; font-weight:600; min-height:44px; display:flex; align-items:center; }
   @media (max-width:1000px) { .form { grid-template-columns:repeat(2, minmax(0,1fr)); } .form .wide { grid-column:1 / -1; } }
   @media (max-width:560px) { .form { grid-template-columns:minmax(0,1fr); } }
 
@@ -95,6 +97,8 @@
   @keyframes dots { 0%{content:""} 25%{content:"."} 50%{content:".."} 75%{content:"..."} }
 
   .chain { flex:1 1 0; min-height:0; padding:8px 24px; overflow-y:auto; display:flex; flex-direction:column; gap:12px; }
+  .keyline { padding:0 24px 8px; font-size:13px; color:var(--chalk-dim); }
+  .board:has(.chain-empty) .keyline { display:none; }
   .chain-empty { margin:auto; color:var(--chalk-dim); text-align:center; }
   .chain-empty { display:flex; flex-direction:column; align-items:center; gap:14px; }
   .chain-empty .rule { margin:0; font-size:18px; font-weight:700; color:var(--chalk); line-height:1.6; }
@@ -105,7 +109,7 @@
   .start-pill { align-self:center; font-size:13px; color:var(--chalk-dim); border:1px dashed var(--chalk-dim); border-radius:6px; padding:2px 14px; cursor:help; }
   .start-pill b { color:var(--chalk); font-size:15px; margin-left:6px; }
   .msg { max-width:86%; display:flex; flex-direction:column; gap:4px; cursor:help; }
-  .msg.me { align-self:flex-end; align-items:flex-end; } .msg.ai { align-self:flex-start; align-items:flex-start; }
+  .msg.me { align-self:flex-start; align-items:flex-start; } .msg.ai { align-self:flex-end; align-items:flex-end; }
   .word { display:flex; gap:5px; }
   /* 글자 타일: 이어받은 글자(첫 글자)는 노란 얇은 테두리, 이을 글자(끝)는 노란 밑줄 */
   .tile { width:46px; height:50px; display:grid; place-items:center; font-size:26px; font-weight:800; border-radius:8px; color:#10201a; }
@@ -114,13 +118,13 @@
   .tile.out { box-shadow:inset 0 -4px 0 var(--mark); }
   .meta { font-size:13px; color:var(--chalk-dim); padding:0 2px; display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
   .meta b { color:var(--chalk); }
-  .badge { padding:0 8px; border-radius:5px; font-size:11.5px; font-weight:700; border:1.5px solid currentColor; }
-  .badge.kill { color:var(--chalk-bad); font-weight:900; font-size:12.5px; letter-spacing:.04em; transform:rotate(-4deg); display:inline-block; border-width:2px; }
+  .badge { padding:0 8px; border-radius:5px; font-size:12px; font-weight:700; border:1.5px solid currentColor; }
+  .badge.kill { color:var(--chalk-bad); font-weight:900; font-size:13px; letter-spacing:.04em; transform:rotate(-4deg); display:inline-block; border-width:2px; }
   .badge.win { color:#7ee2b0; } .badge.lose { color:var(--chalk-dim); }
   .msg.row-new .tile { animation:typein .2s ease-out backwards; }
   .msg.me.row-new .word { animation:send .22s ease-out; }
   @keyframes typein { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
-  @keyframes send { from { opacity:0; transform:translateX(14px); } to { opacity:1; transform:none; } }
+  @keyframes send { from { opacity:0; transform:translateX(-14px); } to { opacity:1; transform:none; } }
 
   /* 입력: 칠판 아래 분필 받침 */
   .composer:has(#resultBox:empty):has(#play.hidden) { display:none; }
@@ -153,23 +157,27 @@
   .mean .mlabel { font-size:12px; color:var(--sub); margin-bottom:2px; }
   .mean .mword { font-size:24px; font-weight:800; line-height:1.3; }
   .mean .mtext { margin-top:4px; font-size:15px; line-height:1.65; min-height:3.3em; }
-  .mean .src { margin-top:8px; font-size:11.5px; color:var(--sub); }
+  .mean .src { margin-top:8px; font-size:12px; color:var(--sub); }
   .why .word { font-size:28px; font-weight:800; line-height:1.25; display:block; }
   .why p { margin:6px 0 0; font-size:15px; }
   .empty { color:var(--sub); font-size:14px; }
 
   .flow .bars { flex:1; min-height:110px; display:flex; align-items:stretch; gap:5px; overflow-x:auto; }
-  .flow .col { flex:1 0 16px; max-width:28px; display:flex; flex-direction:column; align-items:center; font-size:10px; color:var(--sub); gap:3px; }
+  .flow .col { flex:1 0 22px; max-width:32px; display:flex; flex-direction:column; align-items:center; font-size:12px; color:var(--sub); gap:3px; }
   .flow .track { flex:1; width:100%; display:flex; align-items:flex-end; }
   .flow .bar { width:100%; border-radius:4px 4px 1px 1px; min-height:3px; }
   .flow .col.me .bar { background:var(--me); } .flow .col.ai .bar { background:var(--ai); }
   .flow .col.kill .bar { background:var(--bad); }
-  .flow .col b { color:var(--ink); font-size:11px; }
-  .flow .dot { width:7px; height:7px; border-radius:50%; background:transparent; }
-  .flow .dot.win { background:var(--win); } .flow .dot.lose { background:var(--sub); }
+  .flow .col b { color:var(--ink); font-size:12px; }
+  .flow .jd { font-style:normal; font-weight:900; font-size:13px; line-height:1; min-height:13px; }
+  .flow .jd.win { color:var(--win); } .flow .jd.lose { color:var(--sub); }
+  .flow .lg { display:flex; flex-wrap:wrap; gap:4px 14px; font-size:13px; color:var(--sub); margin-bottom:8px; }
+  .flow .sw { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+  .flow .sw.me { background:var(--me); } .flow .sw.ai { background:var(--ai); }
   .flow .cap { margin-top:8px; font-size:12px; color:var(--sub); line-height:1.5; }
 
   @media (max-width:560px) {
+    .gh { width:44px; height:44px; }
     .versus { grid-template-columns:1fr 1fr; padding:16px 16px 8px; } .vs { display:none; }
     .player.ai { flex-direction:row; text-align:left; }
     .msg { max-width:96%; } .tile { width:40px; height:44px; font-size:22px; }
@@ -221,6 +229,7 @@
     <div class="vs"><span id="turn" aria-live="polite">새 게임을 시작하세요</span><small id="count"></small></div>
     <div class="player ai" id="cardAi"><div class="avatar" id="aiAvatar">AI</div><div><b id="aiName">AI</b><span id="aiCount">0단어</span></div></div>
   </div>
+  <div class="keyline"><span class="mini in">사</span> 앞 단어에서 이어받은 글자 <span class="mini out">과</span> 다음에 이을 글자</div>
 
 
       <div class="chain" id="chain" role="log" aria-live="polite"><div class="chain-empty">
@@ -369,10 +378,13 @@ function flowHtml(log) {
   const cols = mv.map(m => {
     const h = m.opp_after ? Math.max(5, Math.round(100 * m.opp_after / mx)) : 3;
     const mark = m.win === true ? "win" : m.win === false ? "lose" : "";
-    return `<div class="col ${m.by === "human" ? "me" : "ai"}${m.kill ? " kill" : ""}" title="${m.word}: 상대 선택지 ${m.opp_after}개"><b>${m.opp_after}</b><div class="track"><div class="bar" style="height:${h}%"></div></div><i class="dot ${mark}"></i></div>`;
+    const who = m.by === "human" ? "내 수" : "상대 수";
+    const jd = m.win === true ? "○" : m.win === false ? "✕" : "";
+    const jt = m.win === true ? ", 이기는 수" : m.win === false ? ", 지는 수" : "";
+    return `<div class="col ${m.by === "human" ? "me" : "ai"}${m.kill ? " kill" : ""}" role="img" aria-label="${who} ${m.word}, 상대 선택지 ${m.opp_after}개${m.kill ? ", 한방 단어" : ""}${jt}" title="${m.word}: 상대 선택지 ${m.opp_after}개"><b>${m.opp_after}</b><div class="track"><div class="bar" style="height:${h}%"></div></div><i class="jd ${mark}" aria-hidden="true">${jd}</i></div>`;
   }).join("");
-  const judge = mv.some(m => m.win !== null && m.win !== undefined) ? " 초록 점은 이기는 수, 회색 점은 지는 수입니다." : "";
-  return `<div class="bars">${cols}</div><div class="cap">막대는 그 수를 둔 뒤 상대에게 남은 선택지 수입니다. 0이 되면 끝납니다.${judge}</div>`;
+  const judge = mv.some(m => m.win !== null && m.win !== undefined) ? " ○ 이기는 수, ✕ 지는 수." : " 이기는 수·지는 수 판정은 단어가 적은 연구용 목록(35·69단어)에서만 표시됩니다.";
+  return `<div class="lg"><span><i class="sw me"></i>내 수</span><span><i class="sw ai"></i>상대 수</span></div><div class="bars">${cols}</div><div class="cap">막대는 그 수를 둔 뒤 상대에게 남은 선택지 수입니다. 0이 되면 끝납니다.${judge}</div>`;
 }
 
 function explain(m) {
