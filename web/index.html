@@ -453,6 +453,13 @@ function finish(s) {
   }
 }
 
+// 후보 줄 위에서 마우스 휠을 굴리면 옆으로 넘어가게
+$("sug").addEventListener("wheel", e => {
+  const el = e.currentTarget;
+  if (el.scrollWidth <= el.clientWidth || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+  el.scrollLeft += e.deltaY; e.preventDefault();
+}, { passive:false });
+
 async function loadHints() {
   if (over) return;
   const mode = $("helpMode").value, q = $("wordInput").value.trim();
