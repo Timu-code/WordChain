@@ -167,9 +167,12 @@
   /* 오른쪽 패널 */
   .mean .mlabel { font-size:12px; color:var(--sub); margin-bottom:2px; }
   .mean .mword { font-size:24px; font-weight:800; line-height:1.3; }
-  /* 뜻·이유 카드는 높이를 고정하고 넘치면 안에서 스크롤 (마우스를 올려 뜻이 바뀔 때마다 화면이 덜컹거리지 않게) */
-  .mean { height:200px; display:flex; flex-direction:column; }
-  .mean .mtext { margin-top:4px; font-size:15px; line-height:1.65; flex:1; min-height:0; overflow-y:auto; }
+  /* 뜻·이유 카드는 높이를 고정 (마우스를 올려 뜻이 바뀔 때마다 화면이 덜컹거리지 않게). 뜻 카드는 마우스를 올려 보는 용도라 스크롤 대신 긴 뜻의 글자 크기를 줄인다 */
+  .mean { height:245px; display:flex; flex-direction:column; }
+  .mean .mtext { margin-top:4px; font-size:15px; line-height:1.65; flex:1; min-height:0; overflow:hidden; }
+  .mean .mtext[data-n="0"] { font-size:19px; line-height:1.55; }
+  .mean .mtext[data-n="2"] { font-size:13.5px; line-height:1.55; }
+  .mean .mtext[data-n="3"] { font-size:12.5px; line-height:1.5; }
   .why { height:210px; overflow-y:auto; flex:none; }
   .mean .mtext, .why { scrollbar-width:thin; scrollbar-color:var(--line) transparent; }
   .mean .src { margin-top:8px; font-size:12px; color:var(--sub); }
@@ -297,6 +300,7 @@
 const $ = id => document.getElementById(id);
 const SAVE = ["preset", "opponent", "first", "startWord", "seed"];
 const meanings = {};
+let pendingEl = null, pendingShown = false, thinkSince = 0;
 let lastSeed = "", latestWord = "", busy = false, shown = 0, over = false, hintIdx = -1, hintWords = [], seq = 0, requiredText = "", requiredList = [];
 
 function setTheme(t) {
@@ -354,6 +358,7 @@ function showMeaning(word, label) {
   $("meanWord").textContent = word;
   const m = meanings[word];
   $("meanText").textContent = m || "";
+  $("meanText").dataset.n = (m || "").length > 100 ? "3" : (m || "").length > 60 ? "2" : (m || "").length > 30 ? "1" : "0"; // 긴 뜻은 줄이고 짧은 뜻은 키워 카드를 고르게 채운다
   if (!m) $("meanText").innerHTML = '<span class="empty">이 단어의 뜻풀이가 없습니다.</span>';
 }
 
@@ -367,12 +372,12 @@ function rowHtml(m, i, isNew) {
     return `<span class="tile${kind}"${delay}>${c}</span>`;
   }).join("");
   return `<div class="msg ${cls}${isNew ? " row-new" : ""}" data-w="${m.word}"><div class="word" aria-label="${m.word}">${letters}</div>
-    <div class="meta">상대 선택지 <b>${m.opp_after}개</b>${badge(m)}</div></div>`;
+    <div class="meta">${m.pending ? "&nbsp;" : `상대 선택지 <b>${m.opp_after}개</b>${badge(m)}`}</div></div>`;
 }
 
 function view(s, n) {
   s.log.slice(0, n).forEach(m => { if (m.meaning) meanings[m.word] = m.meaning; });
-  $("chain").innerHTML = s.log.slice(0, n).map((m, i) => rowHtml(m, i, i === n - 1 && n > shown - 1)).join("");
+  $("chain").innerHTML = s.log.slice(0, n).map((m, i) => rowHtml(m, i, i === n - 1 && n > shown && !(pendingShown && m.by === "human"))).join("");
   $("chain").scrollTop = $("chain").scrollHeight;
   const shownLog = s.log.slice(0, n);
   $("meCount").textContent = `${shownLog.filter(m => m.by === "human").length}단어`;
@@ -382,7 +387,7 @@ function view(s, n) {
   const bars = $("flow").querySelector(".bars"); if (bars) bars.scrollLeft = bars.scrollWidth;
   const lastAi = [...shownLog].reverse().find(m => m.by === "ai");
   if (lastAi) $("why").innerHTML = explain(lastAi);
-  latestWord = shownLog[shownLog.length - 1].word;
+  latestWord = shownLog[shownLog.length - 1].word; pendingShown = false; pendingEl = null;
   showMeaning(latestWord, n > 1 ? "방금 놓인 단어" : "시작 단어");
 }
 
@@ -423,10 +428,14 @@ function setTurn(kind) {
 
 async function reveal(s) {
   const my = ++seq;
-  for (let i = Math.max(1, shown); i <= s.log.length; i++) {
+  for (let i = shown + 1; i <= s.log.length; i++) {
     if (my !== seq) return;
     const m = s.log[i - 1];
-    if (m.by === "ai" && i > 1) { setTurn("ai"); $("wordInput").disabled = $("sendBtn").disabled = true; await sleep(700); if (my !== seq) return; }
+    if (m.by === "ai" && i > 1) {
+      if (!thinkSince) thinkSince = performance.now();
+      setTurn("ai"); $("wordInput").disabled = $("sendBtn").disabled = true;
+      await sleep(Math.max(0, 700 - (performance.now() - thinkSince))); thinkSince = 0; if (my !== seq) return;
+    }
     view(s, i); shown = i;
     if (m.by === "ai" && !reduced) await sleep(m.word.length * 140 + 150);
   }
@@ -496,9 +505,29 @@ async function send() {
   if (!word) { showErr("단어를 입력해 주세요."); return; }
   if (requiredList.length && !requiredList.some(c => word.startsWith(c))) { showErr(`${requiredText}(으)로 시작하는 단어를 입력해 주세요.`); return; }
   busy = true; $("err").textContent = "";
-  try { await reveal(await api("/api/move", {word})); }
-  catch (e) { showErr(e.message); }
+  const sent = api("/api/move", {word});
+  // 거절 응답은 금방 오므로 잠깐 기다렸다가, 아직 응답이 없으면 통과한 것으로 보고 내 단어를 먼저 올린다
+  const quick = await Promise.race([sent.then(() => "done", () => "fail"), sleep(160).then(() => "slow")]);
+  if (quick === "slow") showPending(word);
+  try { await reveal(await sent); }
+  catch (e) { hidePending(); showErr(e.message); }
   busy = false;
+}
+
+function showPending(word) {
+  const row = document.createElement("div");
+  row.innerHTML = rowHtml({by:"human", word, pending:true}, 0, true);
+  pendingEl = row.firstElementChild; pendingShown = true;
+  $("chain").appendChild(pendingEl); $("chain").scrollTop = $("chain").scrollHeight;
+  $("wordInput").disabled = $("sendBtn").disabled = true;
+  thinkSince = performance.now(); setTurn("ai");
+  $("sug").innerHTML = ""; $("hintInfo").textContent = "";
+}
+function hidePending() {
+  if (!pendingEl) return;
+  pendingEl.remove(); pendingEl = null; pendingShown = false; thinkSince = 0;
+  $("wordInput").disabled = $("sendBtn").disabled = false; $("wordInput").focus();
+  setTurn("me"); loadHints();
 }
 
 async function newGame() {
@@ -515,7 +544,7 @@ async function newGame() {
   try {
     const s = await api("/api/new", {preset:$("preset").value, opponent:$("opponent").value,
       human_first:$("first").value === "1", start_word:$("startWord").value, seed:$("seed").value});
-    shown = 0; over = false; seq++; lastSeed = s.seed;
+    shown = 0; over = false; seq++; lastSeed = s.seed; pendingEl = null; pendingShown = false; thinkSince = 0;
     $("resultBox").innerHTML = "";
     $("why").innerHTML = '<div class="empty">상대가 단어를 두면 이유를 알려 드립니다.</div>';
     $("flow").innerHTML = flowHtml([]);
