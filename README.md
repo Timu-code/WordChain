@@ -8,7 +8,7 @@
 
 [웹에서 두기](https://timu-code.github.io/WordChain/) · [시작하기](#시작하기) · [터미널 대전](#터미널에서-ai와-두기) · [주요 결과](#주요-결과) · [만든 방법](#게임과-학습) · [재현](#학습과-평가-돌리기) · [폴더 구성](#폴더-구성)
 
-![웹 대전 화면: 이기는 수·지는 수 판정, 단어 뜻, AI 해설](results/figures/fig6_web.png)
+![웹 대전 화면: 이음 글자 표시, 이기는 수·지는 수 판정, 상대 선택지 변화, 단어 뜻](results/figures/fig6_web.png)
 
 </div>
 
@@ -35,6 +35,8 @@ py -m venv .venv
 .venv\Scripts\python -m pytest tests -q        # 설치 확인
 .venv\Scripts\python src/play_cli.py           # AI와 한 판
 ```
+
+내 PC에서 웹 화면으로 두려면 `.venv\Scripts\python src/web_app.py`를 실행하고 `http://127.0.0.1:5000`을 연다.
 
 ## 터미널에서 AI와 두기
 
