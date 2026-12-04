@@ -138,11 +138,13 @@
   #wordInput:focus-visible { border-color:var(--mark); outline:none; background:rgba(243,240,228,.12); }
   .board .err { color:var(--chalk-bad); }
   .shake { animation:shake .28s; } @keyframes shake { 25%,75%{transform:translateX(-5px)} 50%{transform:translateX(5px)} }
-  .hint-head { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--chalk-dim); }
+  .hint-head { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--chalk-dim); min-height:30px; }
+  .hint-head #hintInfo { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .hint-head label { display:flex; align-items:center; gap:6px; }
   .hint-head select { font-size:12px; padding:3px 6px; background:rgba(243,240,228,.1); color:var(--chalk); border:2px solid transparent; border-radius:6px; }
   .hint-head select option { color:#1b2823; }
-  .sug { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; max-height:92px; overflow-y:auto; }
+  .sug { display:flex; flex-wrap:wrap; align-content:flex-start; gap:6px; margin-top:8px; max-height:92px; overflow-y:auto; }
+  .sug.on { height:92px; } /* 후보가 늘고 줄어도 입력 칸이 움직이지 않게 높이를 고정 */
   .sug button { padding:6px 12px; font-size:15px; background:rgba(243,240,228,.1); color:var(--chalk); border:0; border-radius:6px; cursor:pointer; }
   .sug button:hover, .sug button.sel { background:var(--mark); color:#10201a; }
   .sug .more { align-self:center; font-size:12px; color:var(--chalk-dim); }
@@ -447,6 +449,7 @@ async function loadHints() {
   if (over) return;
   const mode = $("helpMode").value, q = $("wordInput").value.trim();
   hintWords = []; hintIdx = -1;
+  $("sug").classList.toggle("on", mode !== "none");
   if (mode === "none") { $("sug").innerHTML = ""; $("hintInfo").textContent = "막히면 오른쪽 '단어 도움'에서 '후보 보기'를 켜 보세요."; return; }
   const d = await api("/api/hints?q=" + encodeURIComponent(q));
   const words = d.words;
