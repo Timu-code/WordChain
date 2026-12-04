@@ -97,6 +97,13 @@
   .dots::after { content:""; display:inline-block; width:1.2em; text-align:left; animation:dots 1s steps(4,end) infinite; }
   @keyframes dots { 0%{content:""} 25%{content:"."} 50%{content:".."} 75%{content:"..."} }
 
+  /* 스크롤바: 칠판은 분필색, 흰 카드는 보조색으로 얇고 둥글게 */
+  .chain, .sug { --sb:rgba(243,240,228,.32); }
+  .flow .bars { --sb:var(--line); }
+  .chain, .sug, .flow .bars { scrollbar-width:thin; scrollbar-color:var(--sb) transparent; }
+  .chain::-webkit-scrollbar, .sug::-webkit-scrollbar, .flow .bars::-webkit-scrollbar { width:8px; height:8px; }
+  .chain::-webkit-scrollbar-thumb, .sug::-webkit-scrollbar-thumb, .flow .bars::-webkit-scrollbar-thumb { background:var(--sb); border-radius:99px; }
+  .chain::-webkit-scrollbar-track, .sug::-webkit-scrollbar-track, .flow .bars::-webkit-scrollbar-track { background:transparent; }
   .chain { flex:1 1 0; min-height:0; padding:8px 24px; overflow-y:auto; display:flex; flex-direction:column; gap:12px; }
   .keyline { padding:0 24px 8px; font-size:13px; color:var(--chalk-dim); }
   .board:has(.chain-empty) .keyline { display:none; }
@@ -143,11 +150,12 @@
   .hint-head label { display:flex; align-items:center; gap:6px; }
   .hint-head select { font-size:12px; padding:3px 6px; background:rgba(243,240,228,.1); color:var(--chalk); border:2px solid transparent; border-radius:6px; }
   .hint-head select option { color:#1b2823; }
-  .sug { display:flex; flex-wrap:wrap; align-content:flex-start; gap:6px; margin-top:8px; max-height:92px; overflow-y:auto; }
-  .sug.on { height:92px; } /* 후보가 늘고 줄어도 입력 칸이 움직이지 않게 높이를 고정 */
+  .sug { display:flex; flex-wrap:nowrap; align-items:center; gap:6px; margin-top:8px; overflow-x:auto; padding-bottom:4px; }
+  .sug button { flex:none; }
+  .sug.on { height:46px; } /* 후보가 늘고 줄어도 입력 칸이 움직이지 않게 높이를 고정 */
   .sug button { padding:6px 12px; font-size:15px; background:rgba(243,240,228,.1); color:var(--chalk); border:0; border-radius:6px; cursor:pointer; }
   .sug button:hover, .sug button.sel { background:var(--mark); color:#10201a; }
-  .sug .more { align-self:center; font-size:12px; color:var(--chalk-dim); }
+  .sug .more { flex:none; align-self:center; font-size:12px; color:var(--chalk-dim); }
 
   .result { display:flex; align-items:center; gap:16px; padding:6px 0 2px; }
   .medal { flex:none; width:60px; height:60px; border-radius:12px; display:grid; place-items:center; font-size:28px; font-weight:900; color:#10201a; animation:pop .4s cubic-bezier(.2,1.6,.4,1); }
