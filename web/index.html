@@ -146,6 +146,7 @@
   #wordInput::placeholder { color:var(--chalk-dim); }
   #wordInput:focus-visible { border-color:var(--mark); outline:none; background:rgba(243,240,228,.12); }
   .board .err { color:var(--chalk-bad); }
+  #wordInput.bad, #wordInput.bad:focus-visible { border-color:var(--chalk-bad); }  /* 오류 문구와 함께 쓴다(색만으로 알리지 않음) */
   .shake { animation:shake .28s; } @keyframes shake { 25%,75%{transform:translateX(-5px)} 50%{transform:translateX(5px)} }
   .hint-head { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--chalk-dim); min-height:30px; }
   .hint-head #hintInfo { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -204,6 +205,8 @@
 
     .msg { max-width:96%; } .tile { width:40px; height:44px; font-size:22px; }
     .chain, .composer { padding-left:16px; padding-right:16px; }
+    .hint-head { flex-wrap:wrap; row-gap:4px; } .hint-head #hintInfo { white-space:normal; flex-basis:100%; } .hint-head #hintInfo:empty { display:none; } .hint-head label { margin-left:auto; }  /* 좁은 화면에서 안내가 잘리지 않게 줄을 나눈다 */
+    details.settings:not([open]) { padding-top:8px; padding-bottom:8px; }
   }
   @media (prefers-reduced-motion: reduce) { * { animation:none !important; transition:none !important; } .dots::after { content:"..."; } }
 </style>
@@ -500,15 +503,17 @@ async function loadHints() {
 
 function showErr(msg) {
   $("err").textContent = msg;
-  const i = $("wordInput"); i.classList.remove("shake"); void i.offsetWidth; i.classList.add("shake");
+  const i = $("wordInput"); i.classList.remove("shake"); void i.offsetWidth; i.classList.add("shake", "bad");
+  $("err").scrollIntoView({ block: "nearest" });  // 게임 중에는 입력창이 화면 맨 아래라 오류 문구가 화면 밖에 나온다
 }
+function clearErr() { $("err").textContent = ""; $("wordInput").classList.remove("bad"); }
 
 async function send() {
   if (busy || over) return;
   const word = $("wordInput").value.trim();
   if (!word) { showErr("단어를 입력해 주세요."); return; }
   if (requiredList.length && !requiredList.some(c => word.startsWith(c))) { showErr(`${requiredText}(으)로 시작하는 단어를 입력해 주세요.`); return; }
-  busy = true; $("err").textContent = "";
+  busy = true; clearErr();
   const sent = api("/api/move", {word});
   // 거절 응답은 금방 오므로 잠깐 기다렸다가, 아직 응답이 없으면 통과한 것으로 보고 내 단어를 먼저 올린다
   const quick = await Promise.race([sent.then(() => "done", () => "fail"), sleep(160).then(() => "slow")]);
@@ -536,7 +541,7 @@ function hidePending() {
 
 async function newGame() {
   if (busy) return;
-  busy = true; $("err").textContent = ""; $("formErr").textContent = "";
+  busy = true; clearErr(); $("formErr").textContent = "";
   $("newBtn").disabled = true;
   $("turn").innerHTML = '게임을 준비하는 중<span class="dots"></span>';
   $("cardMe").classList.remove("active"); $("cardAi").classList.remove("active");
@@ -586,6 +591,7 @@ async function newGame() {
   $("chain").addEventListener("mouseleave", () => showMeaning(latestWord, "방금 놓인 단어"));
   const inp = $("wordInput");
   inp.addEventListener("input", loadHints);
+  inp.addEventListener("input", () => { if ($("err").textContent) clearErr(); });
   inp.addEventListener("keydown", e => {
     if (e.key === "Enter") send();
     else if (e.key === "Escape") { inp.value = ""; loadHints(); }
