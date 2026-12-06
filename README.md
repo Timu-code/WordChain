@@ -116,7 +116,7 @@ python src/play_cli.py --opponent greedy --seed 7      # 규칙 기반 상대, �
 |---|---|
 | **① 자기 대전이 도움이 되나?**<br>35단어 | 무작위 상대만: 15.4%<br>규칙 기반 상대를 섞으면: 26.8%<br>자기 정책만: 17.8% (효과가 구분되지 않는다)<br>→ [`minimax_eval.md`](results/minimax_eval.md) |
 | **② 무엇이 부족한가?**<br>43–80단어 | 단어별 사용 여부를 관측에 넣으면<br>이기는 수를 고르는 비율이 86–95% → 96.8–99.5%<br>정보 부족이 격차의 주된 원인이다<br>→ [`minimax_eval_exp2_69.md`](results/minimax_eval_exp2_69.md) |
-| **③ 두음법칙**<br>5,015단어 | 켜면 한방 단어가 10.5% → 2.4%로 줄어<br>게임이 길고 균형 잡힌다<br>→ [`exp3_analysis.md`](results/exp3_analysis.md) |
+| **③ 두음법칙**<br>5,015단어 | 켜면 한방 단어가 10.5% → 2.4%로 줄고<br>선·후공 승률 차이도 줄어든다(Greedy-Min 상대 91/17% → 96/68%)<br>→ [`exp3_analysis.md`](results/exp3_analysis.md) |
 | **④ 중간 보상이 필요한가?**<br>35·69단어 | λ=0.05: 효과 없음<br>λ=0.2: 탐욕 쪽 편향 (69단어에서 탐욕 함정 선택률 21% → 34%)<br>→ [`reward_compare_exp4_l20.md`](results/reward_compare_exp4_l20.md) |
 | **관측 압축**<br>5,015단어 | 관측 1,330 → 117·132차원으로 줄여도 기준선 상대 성능은 같고<br>학습 시간은 약 18% 줄었다<br>→ [`cmp_analysis.md`](results/cmp_analysis.md) |
 
