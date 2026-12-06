@@ -127,8 +127,21 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--port", type=int, default=5000)
     ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--open", action="store_true", help="준비되면 브라우저를 연다(run.bat·run.sh)")
     args = ap.parse_args()
-    print("모델을 불러오는 중입니다(약 10초).", flush=True)
+    import logging
+
+    from flask import cli
+    # 내 PC에서 여는 서버라 Flask·Werkzeug의 시작 안내("development server" 경고)와 요청 기록은 숨긴다. 오류는 그대로 보인다.
+    cli.show_server_banner = lambda *a, **k: None
+    logging.getLogger("werkzeug").setLevel(logging.ERROR)
+    url = f"http://127.0.0.1:{args.port}"
+    print("\nWordChain 웹 대전을 시작합니다. 모델을 불러오는 중입니다(약 10초)...", flush=True)
     preload()
-    print(f"준비됐습니다. http://127.0.0.1:{args.port}", flush=True)
+    print(f"\n준비됐습니다: {url}\n\n"
+          + ("  - 브라우저가 자동으로 열립니다. 열리지 않으면 위 주소를 직접 여세요.\n" if args.open else "")
+          + "  - 끝내려면 이 창을 닫거나 Ctrl+C를 누르세요.\n", flush=True)
+    if args.open:   # 모델을 다 불러온 뒤 열어야 빈 화면이 안 뜬다
+        import webbrowser
+        threading.Timer(1, webbrowser.open, [f"http://127.0.0.1:{args.port}"]).start()
     app.run(host=args.host, port=args.port, debug=False, threaded=True)

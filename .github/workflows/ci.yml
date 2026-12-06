@@ -1,0 +1,60 @@
+# 커밋을 올릴 때마다 Windows·Linux·macOS에서 자동으로 테스트한다.
+# 학습은 하지 않는다: 테스트는 저장소에 든 모델·단어 목록만 쓴다(data/raw, runs는 필요 없음).
+# - Windows(개발 환경): 테스트 + 브라우저 버전 사이트가 만들어지는지
+# - Linux·macOS: run.sh로 설치부터 웹 실행까지 해 보고, 그 가상환경으로 테스트
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  windows:
+    name: Windows (테스트 + 사이트 만들기)
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
+      - name: 설치 (torch CPU 버전을 먼저)
+        run: |
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt
+      - name: 테스트
+        run: python -m pytest tests -q
+      - name: 브라우저 버전 사이트 만들기
+        # 게임 코드가 import하는 파일이 빠지면 여기서 실패한다(tests/test_web_api.py도 같은 것을 본다).
+        run: python src/build_site.py --out _site
+
+  unix:
+    name: ${{ matrix.os }} (run.sh + 테스트)
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: run.sh로 웹 실행 (설치부터)
+        run: |
+          ./run.sh > run.log 2>&1 &
+          for i in $(seq 1 300); do
+            if curl -fsS http://127.0.0.1:5000/ | grep -q "<title>끝말잇기 AI 대전</title>"; then echo "웹이 열렸다"; break; fi
+            sleep 2
+          done
+          cat run.log
+          curl -fsS http://127.0.0.1:5000/ | grep -q "<title>끝말잇기 AI 대전</title>"
+      - name: 테스트
+        run: .venv/bin/python -m pytest tests -q

@@ -2,7 +2,7 @@
 
 # WordChain
 
-[![tests](https://github.com/Timu-code/WordChain/actions/workflows/tests.yml/badge.svg)](https://github.com/Timu-code/WordChain/actions/workflows/tests.yml) [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![CI](https://github.com/Timu-code/WordChain/actions/workflows/ci.yml/badge.svg)](https://github.com/Timu-code/WordChain/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
 **자기 대전 PPO로 학습한 한국어 끝말잇기 AI. 터미널과 웹에서 직접 둘 수 있다.**
 
@@ -22,7 +22,14 @@
 
 ## 시작하기
 
-Python 3.10–3.12가 필요하다. 아래 명령은 Windows 기준이다.
+Python 3.10–3.12가 필요하다. 웹 대전만 해 보려면 실행 파일 하나면 된다. 처음 한 번 가상환경(`.venv`)과 라이브러리를 설치하고, 준비되면 브라우저에서 `http://127.0.0.1:5000`을 연다.
+
+| 운영체제 | 실행 |
+|---|---|
+| Windows | `run.bat` 더블클릭 |
+| macOS·Linux | 터미널에서 `./run.sh` (Ubuntu·Debian은 먼저 `sudo apt install python3-venv`) |
+
+직접 설치하려면 아래처럼 한다(Windows 기준).
 
 ```
 git clone https://github.com/Timu-code/WordChain.git
@@ -215,6 +222,7 @@ python src/report_figures.py                                  # → results/figu
 ## 폴더 구성
 
 ```
+run.bat, run.sh  웹 대전 실행 파일 (Windows / macOS·Linux)
 src/        게임·규칙·기준선·최적해, 학습, 평가·분석, 데이터 생성, 대전(play_cli, game_session)
 models/     대전용 학습 모델
 configs/    학습 설정
