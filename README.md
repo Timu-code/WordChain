@@ -72,6 +72,8 @@ python3.12 -m venv .venv
 .venv/bin/python src/web_app.py
 ```
 
+저장소를 업데이트(`git pull`)한 뒤에는 `pip install -r requirements.txt`를 다시 실행한다. 실행 파일은 `requirements.txt`가 바뀌면 알아서 다시 설치한다.
+
 아래 명령의 `python`은 가상환경의 Python(`.venv\Scripts\python`, macOS·Linux는 `.venv/bin/python`)이다.
 
 ## 터미널에서 AI와 두기

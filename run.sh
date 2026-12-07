@@ -19,15 +19,15 @@ if [ ! -x .venv/bin/python ]; then
   fi
 fi
 
-# 설치가 끝났다는 표시. requirements.txt가 바뀌면 이 파일을 지우고 다시 실행한다.
-if [ ! -f .venv/installed.txt ]; then
-  echo "라이브러리를 설치합니다 (처음 한 번만, 2~5분)..."
+# 설치한 requirements.txt를 복사해 둔다. 저장소를 업데이트해 내용이 바뀌면 다시 설치한다.
+if ! cmp -s requirements.txt .venv/installed.txt; then
+  echo "라이브러리를 설치합니다 (처음 한 번, 또는 requirements.txt가 바뀌었을 때. 2~5분)..."
   if [ "$(uname)" = "Linux" ]; then
     # 기본 torch는 GPU용이라 수 GB다. 웹 대전과 테스트는 CPU 버전으로 충분하다
     .venv/bin/python -m pip install -q torch --index-url https://download.pytorch.org/whl/cpu
   fi
   .venv/bin/python -m pip install -q -r requirements.txt
-  echo ok > .venv/installed.txt
+  cp requirements.txt .venv/installed.txt
 fi
 
 exec .venv/bin/python src/web_app.py --open

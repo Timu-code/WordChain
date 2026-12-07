@@ -13,14 +13,15 @@ if not exist .venv\Scripts\python.exe (
   )
 )
 
-rem 설치가 끝났다는 표시. requirements.txt가 바뀌면 이 파일을 지우고 다시 실행한다.
-if not exist .venv\installed.txt (
-  echo 라이브러리를 설치합니다 ^(처음 한 번만, 2~5분^)...
+rem 설치한 requirements.txt를 복사해 둔다. 저장소를 업데이트해 내용이 바뀌면 다시 설치한다.
+fc /b requirements.txt .venv\installed.txt >nul 2>&1
+if errorlevel 1 (
+  echo 라이브러리를 설치합니다 ^(처음 한 번, 또는 requirements.txt가 바뀌었을 때. 2~5분^)...
   .venv\Scripts\python -m pip install -q torch --index-url https://download.pytorch.org/whl/cpu
   if errorlevel 1 goto fail
   .venv\Scripts\python -m pip install -q -r requirements.txt
   if errorlevel 1 goto fail
-  echo ok> .venv\installed.txt
+  copy /y requirements.txt .venv\installed.txt >nul
 )
 
 .venv\Scripts\python src\web_app.py --open

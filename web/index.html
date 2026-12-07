@@ -149,10 +149,10 @@
   #wordInput.bad, #wordInput.bad:focus-visible { border-color:var(--chalk-bad); }  /* 오류 문구와 함께 쓴다(색만으로 알리지 않음) */
   .shake { animation:shake .28s; } @keyframes shake { 25%,75%{transform:translateX(-5px)} 50%{transform:translateX(5px)} }
   .hint-head { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:12px; color:var(--chalk-dim); min-height:30px; }
-  .hint-head #hintInfo { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .hint-head #hintInfo { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--chalk); font-size:13px; }  /* '후보 보기' 안내를 놓치지 않게 흐린 글자보다 밝게 */
   .hint-head label { display:flex; align-items:center; gap:6px; }
   .hint-head select { font-size:12px; padding:3px 6px; background:rgba(243,240,228,.1); color:var(--chalk); border:2px solid transparent; border-radius:6px; }
-  .hint-head select option { color:#1b2823; }
+  .hint-head select option { color:var(--ink); background:var(--paper); }  /* 다크 모드에서 목록 배경이 어두워져도 글자가 보이게 배경을 함께 정한다 */
   .sug { display:flex; flex-wrap:nowrap; align-items:center; gap:6px; margin-top:8px; overflow-x:auto; padding-bottom:4px; }
   .sug button { flex:none; }
   .sug.on { height:46px; } /* 후보가 늘고 줄어도 입력 칸이 움직이지 않게 높이를 고정 */
@@ -539,6 +539,13 @@ function hidePending() {
   setTurn("me"); loadHints();
 }
 
+// 게임을 시작하면 입력 영역 아래 끝(단어 도움 줄)을 화면 아래 끝에 맞춘다. 대전 표시가 화면 위로 밀려나면 그만큼만, 입력창은 항상 보이게.
+function fitBoard() {
+  const $q = q => document.querySelector(q).getBoundingClientRect();
+  const y = Math.max(Math.min($q(".composer").bottom - innerHeight, $q(".versus").top - 8), $q("#wordInput").bottom - innerHeight + 4);
+  if (Math.abs(y) > 1) scrollBy(0, y);
+}
+
 async function newGame() {
   if (busy) return;
   busy = true; clearErr(); $("formErr").textContent = "";
@@ -561,6 +568,7 @@ async function newGame() {
     $("curSettings").textContent = `${$("preset").selectedOptions[0].text}, 시드 ${s.seed}`;
     $("rules").textContent = s.verdict ? "이 단어 목록은 최적해(minimax)로 이기는 수와 지는 수를 판정해 표시합니다. 연구용이라 낯선 단어가 많습니다." : "";
     await reveal(s);
+    fitBoard();
   } catch (e) {
     $("settings").open = true; setTurn("idle"); $("count").textContent = "";
     $("formErr").textContent = e.message;
